@@ -46,7 +46,8 @@
 #hud-objective { font-size: 15px; color: var(--soft); }
 #hud-objective:empty { display: none; }
 #hud-map .map-letter { font-size: 6px; }
-#hud-use { position: absolute; left: 50%; top: 60%; width: 220px; margin-left: -110px; text-align: center; font-weight: 600; font-size: 19px; text-shadow: 0 1px 5px #0f1923; }
+#hud-use { position: absolute; left: 50%; top: 30%; width: 220px; margin-left: -110px; text-align: center; font-weight: 600; font-size: 19px; text-shadow: 0 1px 5px #0f1923; }
+#hud-use .bar { display: block; }
 #hud-use .bar i { background: #f2c14e; transition: none; }
 
 #hud-kit { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
