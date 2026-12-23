@@ -143,7 +143,7 @@ test("jumping lifts the eye, lands again, and is never accurate", () => {
   const { r, w, run } = walker();
   r.wantJump = true;
   let top = 0, frames = 0;
-  do { run(1); top = Math.max(top, r.eyeY); frames++; assert.equal(w.steady, false); } while (w.air > 0);
+  do { run(1); top = Math.max(top, r.eyeY); frames++; assert.equal(w.steady, false); } while (w.airborne);
   assert.ok(top > 0.9 && top < 1.1, `${top}`);
   assert.ok(frames * DT > 0.65 && frames * DT < 0.85, `${frames}`);
   assert.equal(r.eyeY, 0);

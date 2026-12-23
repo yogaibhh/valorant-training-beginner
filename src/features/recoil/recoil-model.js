@@ -51,7 +51,7 @@
 
   // The same for everything the player's feet can do.
   function stanceSpread(k, walker) {
-    if (walker.air > 0) return k.air;
+    if (walker.airborne) return k.air;
     const landing = along(AT.landing, walker.sinceLanding);
     return landing + (walker.crouched ? along(k.duck, walker.share) : moveSpread(k, walker.share));
   }

@@ -106,10 +106,10 @@ test("recoil follows the published curves", () => {
 
 test("every gun has a stance, crouching calms it and jumping ruins it", () => {
   for (const w of globalThis.AT.recoil.WEAPONS) {
-    const feet = (o) => globalThis.AT.recoil.stanceSpread(w.kick, Object.assign({ air: 0, sinceLanding: 9, share: 0, crouched: false }, o));
+    const feet = (o) => globalThis.AT.recoil.stanceSpread(w.kick, Object.assign({ airborne: false, sinceLanding: 9, share: 0, crouched: false }, o));
     assert.equal(feet({}), 0, w.id);
     assert.equal(feet({ crouched: true }), 0, w.id);
-    assert.ok(feet({ air: 0.5 }) >= 4, w.id);
+    assert.ok(feet({ airborne: true }) >= 4, w.id);
     assert.ok(feet({ sinceLanding: 0.05 }) > 0, w.id);
     assert.ok(w.kick.still.error <= 1 && w.kick.still.pitch <= 1, w.id);
   }

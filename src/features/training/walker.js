@@ -16,6 +16,8 @@
   const JUMP = 5.3;         // metres per second upwards
   const GRAVITY = 14;
   const LAND = 0.225;       // seconds after touching down before shots are straight
+  const STEP_DOWN = 0.35;   // lower than this is a fall
+  const BUMP_TIME = 0.08;   // seconds the eye takes to settle after a step
   const BODY = 0.3;         // metres kept free around the player
   const AREA = { side: 5, back: 2.5, ahead: 5 };
 
@@ -29,15 +31,22 @@
     }
 
     reset() {
-      Object.assign(this, { vx: 0, vz: 0, vy: 0, air: 0, duck: 0, sinceLanding: 9 });
-      Object.assign(this.range, { eyeX: 0, eyeY: 0, eyeZ: 0, wantJump: false });
+      this.placeAt(0, 0, 0);
+    }
+
+    // Stand somewhere, feet this high above the ground.
+    placeAt(x, z, feet) {
+      Object.assign(this, { vx: 0, vz: 0, vy: 0, feet, support: feet, bump: 0, airborne: false, duck: 0, sinceLanding: 9 });
+      Object.assign(this.range, { eyeX: x, eyeZ: z, eyeY: feet, wantJump: false, airborne: false });
     }
 
     step(dt) {
       this._run(dt);
-      this._jump(dt);
+      this._fall(dt);
       this.duck = clamp(this.duck + ((this.range.wantDuck ? 1 : -1) * dt) / CROUCH_TIME, 0, 1);
-      this.range.eyeY = this.air - CROUCH_DROP * this.duck;
+      this.bump *= Math.exp(-dt / BUMP_TIME);
+      this.range.eyeY = this.feet + this.bump - CROUCH_DROP * this.duck;
+      this.range.airborne = this.airborne;
     }
 
     // W, A, S and D follow the direction you look in.
@@ -48,13 +57,27 @@
       const scale = top / Math.max(1, Math.hypot(side, ahead));
       const wantX = (Math.cos(a) * side + Math.sin(a) * ahead) * scale;
       const wantZ = (Math.cos(a) * ahead - Math.sin(a) * side) * scale;
-      const rate = this.air > 0 ? AIR_CONTROL
+      const rate = this.airborne ? AIR_CONTROL
         : wantX * this.vx + wantZ * this.vz < 0 ? COUNTER : side || ahead ? SPEED_UP : SLOW_DOWN;
       const dx = wantX - this.vx, dz = wantZ - this.vz, gap = Math.hypot(dx, dz);
       const part = gap ? Math.min(1, (rate * dt) / gap) : 0;
       this.vx += dx * part;
       this.vz += dz * part;
 
+      if (r.level) this._runThrough(r.level, this.vx * dt, this.vz * dt);
+      else this._runInYard(dt);
+    }
+
+    _runThrough(level, x, z) {
+      const r = this.range;
+      if (level.canMove(r.eyeX, r.eyeZ, r.eyeX + x, r.eyeZ, this.feet, BODY)) r.move(x, 0);
+      else this.vx = 0;
+      if (level.canMove(r.eyeX, r.eyeZ, r.eyeX, r.eyeZ + z, this.feet, BODY)) r.move(0, z);
+      else this.vz = 0;
+    }
+
+    _runInYard(dt) {
+      const r = this.range;
       const x = this._limit(r.eyeX, this._clearX(this.vx * dt), -this.area.side, this.area.side);
       if (x !== this.vx * dt) this.vx = 0;
       r.move(x, 0);
@@ -84,16 +107,29 @@
       return step;
     }
 
-    _jump(dt) {
-      const grounded = this.air === 0;
-      if (this.range.wantJump && grounded) this.vy = JUMP;
-      this.range.wantJump = false;
+    _fall(dt) {
+      const { range } = this;
+      const support = range.level ? range.level.groundAt(range.eyeX, range.eyeZ, this.feet) : 0;
+      if (range.wantJump && !this.airborne) {
+        this.vy = JUMP;
+        this.airborne = true;
+      }
+      range.wantJump = false;
       this.sinceLanding += dt;
-      if (this.vy === 0) return;
-      this.air += this.vy * dt;
+      if (!this.airborne) {
+        if (this.feet - support > STEP_DOWN) this.airborne = true; // walked off an edge
+        else {
+          this.bump += this.feet - support; // the eye glides over a step
+          this.feet = support;
+        }
+        return;
+      }
+      this.feet += this.vy * dt;
       this.vy -= GRAVITY * dt;
-      if (this.air > 0) return;
-      this.air = this.vy = this.sinceLanding = 0;
+      if (this.feet > support) return;
+      this.feet = support;
+      this.vy = this.sinceLanding = 0;
+      this.airborne = false;
     }
 
     // Speed as a share of a full run.
@@ -106,7 +142,7 @@
     }
 
     get steady() {
-      return this.air === 0 && this.sinceLanding >= LAND && this.share < this.steadyBelow;
+      return !this.airborne && this.sinceLanding >= LAND && this.share < this.steadyBelow;
     }
   }
 

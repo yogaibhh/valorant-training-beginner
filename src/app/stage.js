@@ -82,7 +82,7 @@
     } else AT.sound.hit(kind);
   }
 
-  // W, A, S and D move, Space jumps, C or Ctrl crouches, 1 to 3 answer.
+  // W, A, S and D move, Space jumps, C or Ctrl crouches, F plants, 1 to 3 answer.
   const held = new Set();
   const MOVES = {
     KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
@@ -101,6 +101,11 @@
       else held.delete(code);
       return;
     }
+    if (code === "KeyF") {
+      if (down) held.add(code);
+      else held.delete(code);
+      return;
+    }
     if (!down || event.repeat || job.paused || !job.drill) return;
     if (code === "Space") job.range.wantJump = true;
     else if (code === "KeyR" && job.drill.reload) job.drill.reload(job.clock);
@@ -113,6 +118,7 @@
     const pace = (WALK.some((code) => held.has(code)) ? WALK_SPEED : 1) / Math.max(1, Math.hypot(side, ahead));
     range.wish = side * pace;
     range.wishAhead = ahead * pace;
+    range.wantUse = held.has("KeyF");
     range.wantDuck = DUCK.some((code) => held.has(code));
   }
 
@@ -122,7 +128,7 @@
   // Ctrl+W closes a tab and pages cannot stop that, so make the browser ask first.
   window.addEventListener("beforeunload", (e) => job && !job.paused && e.preventDefault());
 
-  // Each set: { title, text, sens, create(range) -> drill, onDone(drill) }
+  // Each set: { title, text, sens, prepare(range)?, create(range) -> drill, onDone(drill) }
   function run(sets, onEnd) {
     if (!renderer) return;
     job = { sets, index: -1, onEnd, paused: true };
@@ -151,6 +157,7 @@
     const set = (job.set = job.sets[job.index]);
     job.range = new AT.Range(set.sens);
     job.range.scopedSens = AT.store.data.scoped;
+    if (set.prepare) set.prepare(job.range);
     job.drill = null;
     job.clock = 0;
     job.streak = 0;
@@ -240,8 +247,8 @@
     const fired = job.drill.update(dt, job.clock);
     if (job.drill.press) gunFeedback(fired, before);
     if (job.drill.heard) {
-      job.drill.heard = false;
-      heard.enemyShot(job.range);
+      heard.enemyShot(job.range, job.drill.heard);
+      job.drill.heard = null;
     }
     heard.update(job, gunInHand(), dt);
     if (job.drill.done) {

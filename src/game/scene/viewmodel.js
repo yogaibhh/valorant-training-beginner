@@ -32,7 +32,7 @@
       this.side *= Math.exp(-dt * 12);
       this.down += ((gun.reloading ? 1 : 0) - this.down) * ease(gun.reloading ? 9 : 11);
       this.aim += ((gun.scoped ? 1 : 0) - this.aim) * ease(22);
-      const pace = range.eyeY > 0 ? 0 : Math.min(1, Math.hypot(range.wish, range.wishAhead));
+      const pace = range.airborne ? 0 : Math.min(1, Math.hypot(range.wish, range.wishAhead));
       this.walk += (pace - this.walk) * ease(10);
       const rise = Math.max(-5, Math.min(5, (range.eyeY - this.eyeY) / Math.max(dt, 0.001)));
       this.hop += (rise - this.hop) * ease(14);

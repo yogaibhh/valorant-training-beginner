@@ -1,12 +1,24 @@
 # Aim Yard
 
-A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, movement drills and decision practice.
+A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map to attack and defend, movement drills and decision practice.
 
 ![Main screen](docs/main.jpg)
 
 | Spray transfer | Gun picker |
 |---|---|
 | ![Spray transfer drill](docs/drill.jpg) | ![Gun picker](docs/guns.jpg) |
+
+## The map: Dermaga
+
+![Attacking the A site](docs/map.jpg)
+
+An original harbour town with the kinds of places you know from tactical shooters: two sites, a contested middle, chokes, long and close angles, and a high spot over A. It copies no existing map.
+
+- **Attack:** clear a site corner by corner, then hold F to plant. Six rounds, two to four bots.
+- **Defend:** attackers come in from main and from mid. Stop them before they plant.
+- **Walk around:** no enemies, just the routes and the names.
+
+Afterwards you see on the plan where you were shot and from where.
 
 ## Getting started
 
@@ -38,18 +50,20 @@ Pick one address and stick with it. The browser keeps scores per address, so sco
 | C or Ctrl | Crouch |
 | Space | Jump |
 | R | Reload |
+| F | Plant the spike |
 | 1 / 2 / 3 | Answer how many enemies you saw |
 | Esc | Pause |
 
 Use C to crouch while you hold W. Browsers close the tab on Ctrl+W, so the trainer asks for confirmation if you press it during a drill.
 
-Moving works in the movement drills and in duels. Pure aim and recoil drills keep you in place on purpose.
+Moving works on the map, in the movement drills and in duels. Pure aim and recoil drills keep you in place on purpose.
 
 ## What you can practise
 
 | Tab | Contents |
 |---|---|
 | **Play** | A 7 minute warm-up, daily missions, and 12 duels against a bot that shoots back |
+| **Map** | Attack, defend or explore Dermaga |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
 | **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
@@ -65,12 +79,12 @@ After the warm-up you get one focus for the day, based on the mistakes you just 
 - Recoil, bullet spread, run speed, and what crouching, jumping and landing do to accuracy, from [valorant.gs](https://valorant.gs), version 13.10. Three guns have no jump value there and use the one of their class.
 
 **Estimates**
-- Bot reaction time and flash timing.
+- Bot reaction time, bot run speed and flash timing.
 - When the recoil switches sides, except on the Vandal, Phantom and Spectre.
 - Jump height, crouch height and crouch speed.
 
 **Made for this project**
-- The arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
+- The map, the arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
 
 This is a warm-up. Real recoil and real duels are still best practised in the Practice Range and Deathmatch.
 
@@ -84,9 +98,9 @@ styles/            menu, results and HUD
 src/
   core/            maths, storage, mouse input
   audio/           sounds generated in code
-  game/            arena, hit tests and the WebGL renderer
+  game/            arena, walkable maps, hit tests and the WebGL renderer
     scene/         3D models, shaders, effects, the gun in hand
-  features/        one folder per feature: duel, recoil, training, warmup, ...
+  features/        one folder per feature: duel, recoil, training, warmup, maps, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests
 ```

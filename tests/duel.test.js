@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
+for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/duel/fight-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
 const { math, Range, world, recoil, duel, warmup, drills, movement, counterStrafe, flash, transfer } = globalThis.AT;
 const DT = 1 / 60;
 

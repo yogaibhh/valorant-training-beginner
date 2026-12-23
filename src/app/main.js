@@ -48,6 +48,7 @@
     $("brain").replaceChildren(...BRAIN.map((b) => drillRow(b.id, b.name, b.about, 1, (v) => `${v} / 100`, b.start)));
     AT.recoilPage.renderShop();
     renderDuel();
+    AT.mapPage.render();
     renderProgram();
   }
 
@@ -262,6 +263,7 @@
   $("routine").addEventListener("click", () => startDrills(ROUTINE));
   AT.lobby.connect(renderHome);
   AT.recoilPage.connect({ goHome });
+  AT.mapPage.connect({ goHome });
   warmupPage.connect({ goHome, tick });
   goHome();
 })(globalThis);

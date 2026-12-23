@@ -24,7 +24,8 @@
     const set = job.sets && job.sets.length > 1 ? { label: "Drill", value: `${job.index + 1}/${job.sets.length}` } : null;
     if (!d) return { mid: { label: "", value: "" }, right: set };
     if (d.wins !== undefined) {
-      return { mid: rounds(d.progress), left: { label: "You", value: d.wins }, right: { label: "Bot", value: d.losses } };
+      const mid = d.timeLeft !== undefined ? { label: rounds(d.progress).value, value: clock(d.timeLeft) } : rounds(d.progress);
+      return { mid, left: { label: "You", value: d.wins }, right: { label: d.enemies ? "Bots" : "Bot", value: d.losses } };
     }
     const mid = d.remaining !== null && d.remaining !== undefined ? { label: "", value: clock(d.remaining) } : rounds(d.progress);
     const n = d.kills !== undefined ? d.kills : d.heads;
@@ -64,6 +65,24 @@
       $("kill-badge").replaceChildren(badge(kind, streak));
     }
 
+    // Minimap, the name of the place you are in, and what is left to do.
+    let minimap = null;
+    function showMap(job) {
+      const { level } = job.range, d = job.drill;
+      $("hud-map").hidden = !level;
+      $("hud-use").hidden = !(d && d.useShare > 0);
+      if (!level) return;
+      if (!minimap || minimap.level !== level) {
+        minimap = Object.assign(AT.mapPlan.createMinimap(level), { level });
+        $("hud-plan").replaceChildren(minimap.svg);
+      }
+      minimap.update(job.range, (d && d.spotted) || []);
+      const place = level.callout(job.range.eyeX, job.range.eyeZ);
+      if (place) put("hud-place", place);
+      put("hud-objective", (d && d.objective) || "");
+      if (d && d.useShare) $("hud-use-bar").style.transform = `scaleX(${d.useShare})`;
+    }
+
     function clear() {
       $("feed").replaceChildren();
       $("kill-badge").replaceChildren();
@@ -77,6 +96,7 @@
       side("left", s.left);
       side("right", s.right);
 
+      showMap(job);
       const d = job.drill;
       const fight = Boolean(d && d.hp !== undefined);
       $("hud-health").hidden = !fight;

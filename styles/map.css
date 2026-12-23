@@ -1,0 +1,40 @@
+/* The map from above, on the menu, the results and the HUD. */
+.map-plan { display: block; width: 100%; overflow: visible; }
+.map-edge { fill: none; stroke: #8fa3b0; stroke-width: 1; stroke-linejoin: round; }
+.map-floor { fill: #33485a; stroke: #33485a; stroke-width: .12; }
+.map-site { fill: #f2c14e33; stroke: #f2c14e; stroke-width: .25; }
+.map-low { fill: #9db0bb; }
+.map-tall { fill: #0f1923; stroke: #8fa3b0; stroke-width: .25; }
+.map-deck { fill: #5d7c78; }
+.map-stair { stroke: #8fa3b0; stroke-width: .25; }
+.map-letter { fill: #f2c14e; font: 700 5px/1 var(--display); text-anchor: middle; }
+.map-name { fill: var(--ink); font: 600 1.55px/1 var(--display); text-anchor: middle; paint-order: stroke; stroke: var(--navy); stroke-width: .5px; stroke-linejoin: round; }
+.map-you { fill: #00ffff; stroke: var(--navy); stroke-width: .3; }
+.map-view { fill: #ece8e13d; }
+.map-enemy { fill: var(--red); stroke: var(--navy); stroke-width: .25; }
+.map-shot { stroke: var(--red); stroke-width: .35; stroke-dasharray: .9 .6; }
+.map-death { stroke: #fff; stroke-width: .5; stroke-linecap: round; }
+
+.map-row { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 44px; align-items: start; }
+#map-plan { padding: 8px; }
+#map-plan .map-plan { max-height: max(420px, calc(100dvh - 250px)); }
+#tab-map .lead { max-width: 88ch; }
+.modes { display: grid; }
+.mode { padding: 18px 0 20px; border-top: 1px solid var(--line); }
+.mode:first-child { padding-top: 0; border-top: 0; }
+.mode h2 { font-size: 30px; margin-bottom: 4px; }
+.mode button { margin-top: 14px; }
+.death-map { max-width: 640px; margin-top: 16px; padding: 6px; }
+
+#hud-map { position: absolute; left: 20px; top: 16px; width: 232px; padding: 12px 12px 10px; background: #0f1923c7; display: grid; line-height: 1.2; }
+#hud-place { margin-top: 8px; font-size: 21px; font-stretch: 80%; font-weight: 600; }
+#hud-objective { font-size: 15px; color: var(--soft); }
+#hud-objective:empty { display: none; }
+#hud-map .map-letter { font-size: 6px; }
+#hud-use { position: absolute; left: 50%; top: 60%; width: 220px; margin-left: -110px; text-align: center; font-weight: 600; font-size: 19px; text-shadow: 0 1px 5px #0f1923; }
+#hud-use .bar i { background: #f2c14e; transition: none; }
+
+@media (max-width: 860px) {
+  .map-row { grid-template-columns: 1fr; gap: 28px; }
+  #hud-map { width: 150px; top: 80px; }
+}

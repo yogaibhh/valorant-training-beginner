@@ -61,7 +61,8 @@
       crate: upload(M.cube("#a07a4c", "wood")), board: upload(M.cube("#e9e2d2", "plaster")), trim: upload(M.cube("#ece8e1")), glow: upload(M.cube("#ffffff", "glow")),
       hole: upload(M.disc("#14181b")), hit: upload(M.disc("#fff2a8", "glow")),
     };
-    const guns = {};
+    const guns = {}, maps = {};
+    const mapMesh = (level) => (maps[level.data.id] = maps[level.data.id] || upload(M.harbour(level)));
     const gunMesh = (id, held) => (guns[id + held] = guns[id + held] || upload(M.gun(id, held)));
 
     const shadowMap = gl.createTexture();
@@ -78,8 +79,18 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const sunX = unit(cross([0, 1, 0], SUN)), sunY = cross(SUN, sunX);
     const sunView = new Float32Array(16);
-    [[sunX, 1 / 26], [sunY, 1 / 26], [SUN.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
     sunView[15] = 1;
+    // The shadow map covers this many metres around the player. It moves in
+    // whole texels, or shadow edges would crawl while you walk.
+    function aimSun({ eyeX, eyeZ, level }) {
+      const reach = level ? 40 : 26;
+      [[sunX, 1 / reach], [sunY, 1 / reach], [SUN.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
+      const texel = (2 * reach) / SHADOW_SIZE;
+      [sunX, sunY].forEach((axis, r) => {
+        const along = axis[0] * eyeX + axis[2] * eyeZ;
+        sunView[12 + r] = (along - Math.round(along / texel) * texel) / reach;
+      });
+    }
 
     function resize() {
       const ratio = window.devicePixelRatio || 1;
@@ -125,8 +136,10 @@
       return { r: [z / d, 0, -x / d], o: [-x / d, 0, -z / d] };
     }
 
-    function putBot(x, y, z, feet, step) {
-      const { r, o } = facing(x, z);
+    // Bots face the player unless they are looking somewhere else.
+    function putBot(x, y, z, feet, step, looking) {
+      const o = looking === undefined ? facing(x, z).o : [Math.sin(looking * RAD), 0, Math.cos(looking * RAD)];
+      const r = [-o[2], 0, o[0]];
       put(mesh.body, frame(r, [0, 1, 0], o, [x, y, z]));
       const hip = y - 0.76, length = Math.max(0.2, hip - feet);
       for (const side of [-1, 1]) {
@@ -148,7 +161,7 @@
     }
 
     function solids(range, dt) {
-      put(mesh.yard, at(-range.eyeX, 0, -range.eyeZ));
+      put(range.level ? mapMesh(range.level) : mesh.yard, at(-range.eyeX, 0, -range.eyeZ));
       for (const w of range.walls) {
         const tall = w.top - FLOOR;
         if (w.board) put(mesh.board, at(w.x, FLOOR + tall / 2, w.z + 0.06, w.half * 2, tall, 0.1));
@@ -165,7 +178,7 @@
           const tall = b.feet - FLOOR;
           put(mesh.crate, frame(r.map((v) => v * 0.9), [0, tall, 0], o.map((v) => v * 0.7), [b.x, FLOOR + tall / 2, b.z]));
         }
-        putBot(b.x, headY(b), b.z, b.feet, dt === null ? walks.get(b) || { swing: 0, reach: 0 } : stride(b, range, dt));
+        putBot(b.x, headY(b), b.z, b.feet, dt === null ? walks.get(b) || { swing: 0, reach: 0 } : stride(b, range, dt), b.looking);
       }
     }
 
@@ -189,6 +202,7 @@
       gl.disable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      aimSun(range);
       shadows(range, dt);
       gl.viewport(0, 0, W, H);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -209,7 +223,7 @@
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK); // facing frames are mirrored, so this keeps the far side
       gl.uniform3f(scene.u.uOutline, Math.max(2, W / 760), 2 / W, 2 / H);
-      for (const b of range.bots) putBot(b.x, headY(b), b.z, b.feet, walks.get(b) || { swing: 0, reach: 0 });
+      for (const b of range.bots) putBot(b.x, headY(b), b.z, b.feet, walks.get(b) || { swing: 0, reach: 0 }, b.looking);
       gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
       gl.disable(gl.CULL_FACE);
     }

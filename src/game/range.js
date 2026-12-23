@@ -17,6 +17,7 @@
       this.yaw = 0;
       this.pitch = 0;
       this.bots = [];
+      this.level = null; // a whole map to walk through, instead of the yard
       this.walls = []; // { x, z, half, top }: upright panels facing the player
       this.marks = []; // bullet holes: { x, y, z, hit }
       this.kickYaw = 0; // recoil, on top of where the player aims
@@ -34,6 +35,8 @@
       this.wishAhead = 0; // -1 while holding S, 1 while holding W
       this.wantDuck = false;
       this.wantJump = false;
+      this.wantUse = false; // planting
+      this.airborne = false;
     }
 
     look(dx, dy) {
@@ -73,7 +76,7 @@
       const d = this.forward(yaw, pitch);
       let zone = null;
       let struck = null;
-      let distance = this._toArena(d);
+      let distance = this.level ? this._toLevel(d) : this._toArena(d);
       for (const w of this.walls) {
         const t = this._toWall(d, w);
         if (t !== null && t < distance) distance = t;
@@ -106,7 +109,7 @@
 
     // "head", "body", "leg" or null for a ray, ignoring walls.
     _zone(d, bot) {
-      if (this._angleTo(d, bot) < headRadius(bot)) return "head";
+      if (this._angleTo(d, bot) < headRadius(bot, this.eyeY)) return "head";
       const h = Math.hypot(bot.x, bot.z);
       const ux = bot.x / h;
       const uz = bot.z / h;
@@ -126,6 +129,7 @@
 
     _behindWall(d, bot) {
       const far = toBot(d, bot);
+      if (this.level && this._toLevel(d) < far) return true;
       return this.walls.some((w) => {
         const t = this._toWall(d, w);
         return t !== null && t < far;
@@ -136,6 +140,11 @@
     _toWall(d, w) {
       const t = w.z / d.z;
       return t > 0 && Math.abs(d.x * t - w.x) < w.half && this.eyeY + d.y * t < w.top ? t : null;
+    }
+
+    // In lengths of d, like the other distances here.
+    _toLevel(d) {
+      return this.level.ray({ x: this.eyeX, y: this.eyeY - FLOOR, z: this.eyeZ }, d);
     }
 
     // Distance to the round outer wall, from wherever the player stands.
@@ -155,7 +164,7 @@
 
   const toBot = (d, bot) => Math.hypot(bot.x, bot.z) / Math.hypot(d.x, d.z);
   const headY = (bot) => bot.feet + bot.height;
-  const headRadius = (bot) => Math.asin(HEAD_R / Math.hypot(bot.x, headY(bot), bot.z)) / RAD;
+  const headRadius = (bot, eyeY) => Math.asin(HEAD_R / Math.hypot(bot.x, headY(bot) - (eyeY || 0), bot.z)) / RAD;
 
   function makeBot(yaw, distance, options) {
     const o = options || {};

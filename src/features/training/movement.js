@@ -40,7 +40,7 @@
       this.shots++;
       if (!this.steady) {
         this.moving++;
-        this.say(this.walker.air > 0 ? "In the air" : "Still moving");
+        this.say(this.walker.airborne ? "In the air" : "Still moving");
         return null;
       }
       const bot = this.range.bots[0];

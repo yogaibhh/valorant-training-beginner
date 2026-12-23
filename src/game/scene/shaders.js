@@ -44,14 +44,14 @@
       if (uOutline.x > 0.0) { colour = vec4(pow(vec3(1.0, 0.16, 0.2), vec3(1.0 / 2.2)), uFade); return; }
       vec3 n = normalize(vNormal), base = vColour, view = normalize(-vWorld);
       float gloss = 0.0;
-      if (vMaterial == 1) {
+      if (vMaterial == 1 || vMaterial == 7) {
         vec2 t = vLocal.xz / 2.0, c = abs(fract(t) - 0.5), id = floor(t);
         float w = max(fwidth(t.x), fwidth(t.y));
         float line = smoothstep(0.5 - 0.012 - w, 0.5 - 0.004, max(c.x, c.y)) * clamp(0.03 / max(w, 0.001), 0.0, 1.0);
         base *= 0.9 + 0.16 * hash(id) + 0.12 * (fbm(vLocal.xz * 1.7) - 0.5);
         base = mix(base, base * 0.55, line);
         float edge = length(vLocal.xz);
-        base *= 1.0 - 0.35 * smoothstep(21.0, 24.0, edge) * step(edge, 24.2);
+        if (vMaterial == 1) base *= 1.0 - 0.35 * smoothstep(21.0, 24.0, edge) * step(edge, 24.2);
       } else if (vMaterial == 2) {
         base *= 0.93 + 0.14 * fbm(vec2(vLocal.x + vLocal.z, vLocal.y) * 0.9);
         base *= 1.0 - 0.18 * (1.0 - smoothstep(-1.6, 0.2, vLocal.y));
@@ -64,6 +64,12 @@
       else if (vMaterial == 6) {
         base *= 0.92 + 0.12 * noise(vLocal.xy * 9.0);
         gloss = 0.12;
+      } else if (vMaterial == 8) { // corrugated steel, or rows of roof tiles
+        float along = abs(n.y) > 0.3 ? vLocal.x + vLocal.z : abs(n.x) > 0.5 ? vLocal.z : vLocal.x;
+        float w = fwidth(along * 3.6), rib = abs(fract(along * 3.6) - 0.5) * 2.0;
+        base *= mix(0.7 + 0.42 * smoothstep(0.25, 0.75, rib), 0.91, clamp(w * 1.4, 0.0, 1.0));
+        base *= 0.94 + 0.1 * fbm(vLocal.xy + vLocal.z);
+        gloss = 0.1;
       }
       base = mix(base, uTint, uFlash);
       float sun = max(dot(n, uSunDir), 0.0) * mix(1.0, shade(), uLit);
