@@ -32,11 +32,11 @@
     s.tone(to, { at, seconds: 0.03, gain: gain * 0.35, type: "square", from: pitch * 0.42, end: pitch * 0.3 });
   }
 
-  function fire(s, id, { far = false, pan = 0 } = {}) {
+  function fire(s, id, { far = false, pan = 0, gain = 1 } = {}) {
     const v = VOICES[id];
     const vary = 0.96 + Math.random() * 0.08;
     // Far shots lose their edge and arrive mostly as echo.
-    const to = s.spot({ pan, gain: v.loud * (far ? 0.26 : 1), wet: v.echo * (far ? 0.9 : 0.5) });
+    const to = s.spot({ pan, gain: v.loud * gain * (far ? 0.26 : 1), wet: v.echo * (far ? 0.9 : 0.5) });
     const crack = v.crack * vary * (far ? 0.4 : 1);
     if (v.quiet) {
       s.noise(to, { seconds: v.length, gain: 1.5, type: "bandpass", from: crack, end: crack * 0.35, q: 0.9 });

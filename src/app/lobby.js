@@ -2,7 +2,7 @@
 (function (root) {
   const AT = root.AT;
   const $ = (id) => document.getElementById(id);
-  const TABS = ["play", "map", "drills", "guns", "brain", "settings"];
+  const TABS = ["play", "deathmatch", "map", "drills", "guns", "brain", "settings"];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let tab = "play", lastDraw = 0;
 

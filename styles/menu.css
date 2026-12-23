@@ -134,3 +134,32 @@ dd { font: 600 17px/1.4 var(--display); text-align: right; }
 }
 
 details section + section { margin-top: 40px; }
+
+/* Deathmatch tab and results */
+.dm-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 56px; align-items: start; margin-top: 28px; }
+.picks { display: flex; gap: 6px; margin: 10px 0 26px; }
+.pick { flex: 1; display: grid; gap: 4px; justify-items: start; padding: 14px 16px; text-align: left; text-transform: none; background: var(--panel); border-bottom: 3px solid transparent; }
+.pick:hover { background: var(--raised); }
+.pick[aria-pressed="true"] { background: var(--raised); border-color: var(--red); }
+.pick b { font-size: 21px; }
+.pick span { font: 14px/1.35 "Segoe UI", sans-serif; color: var(--soft); }
+.dm-guns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dm-guns select { width: 100%; }
+.dm-go { display: flex; align-items: center; gap: 22px; margin-top: 28px; }
+.dm-skills { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; }
+.dm-skills li { display: grid; grid-template-columns: 26px 28px 1fr; gap: 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--soft); }
+.dm-skills li > b { font: 600 16px/24px var(--display); text-align: center; background: var(--ink); color: var(--navy); }
+.dm-skills strong { color: var(--ink); font-weight: 600; }
+.match-row { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; align-items: start; }
+.score-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.score-table :is(td, th) { padding: 7px 10px; }
+.score-table :is(td, th):not(:first-child) { text-align: right; }
+.score-table .you td { background: #1c6d62; color: #fff; }
+.gun-kills { list-style: none; margin: 12px 0 0; padding: 0; }
+.gun-kills li { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.gun-kills .gun-icon { width: 92px; height: 30px; }
+.gun-kills b { font: 600 24px/1 var(--display); }
+
+@media (max-width: 860px) {
+  .dm-row, .match-row { grid-template-columns: 1fr; gap: 28px; }
+}

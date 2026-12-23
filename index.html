@@ -21,6 +21,7 @@
     <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 1h3v7h-3zM10.5 16h3v7h-3zM1 10.5h7v3H1zM16 10.5h7v3h-7z"/></svg>Aim Yard</span>
     <div class="tabs">
       <button data-tab="play">Play</button>
+      <button data-tab="deathmatch">Deathmatch</button>
       <button data-tab="map">Map</button>
       <button data-tab="drills">Drills</button>
       <button data-tab="guns" id="guns">Guns</button>
@@ -48,6 +49,30 @@
             <p id="duel-last"></p>
           </div>
           <button id="duel" class="quiet">Start duel</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-deathmatch" class="tab" hidden>
+      <h1>Deathmatch</h1>
+      <p class="lead">Everyone against everyone on Dermaga. You come back two seconds after you go down, every gun is free, and whoever falls drops health and ammo.</p>
+      <div class="dm-row">
+        <div>
+          <h2>Length</h2>
+          <div id="dm-length" class="picks" role="group" aria-label="Length"></div>
+          <h2>Opponents</h2>
+          <div id="dm-bots" class="picks" role="group" aria-label="Opponents"></div>
+          <div class="dm-guns">
+            <label>Main gun <select id="dm-primary"></select></label>
+            <label>Sidearm <select id="dm-sidearm"></select></label>
+          </div>
+          <div class="dm-go"><button id="dm-start" class="primary play">Start</button><p id="dm-last" class="muted"></p></div>
+        </div>
+        <div>
+          <h2>All seven abilities</h2>
+          <p>You carry every one, and they come back on their own. Bots flash, smoke, burn, dash and heal too.</p>
+          <ul id="dm-skills" class="dm-skills"></ul>
+          <p class="muted">B opens the guns, 1 and 2 or the scroll wheel switch, hold Tab for the score.</p>
         </div>
       </div>
     </section>
@@ -153,6 +178,7 @@
   </div>
   <div id="hud-use" hidden><span id="hud-use-label"></span><i class="bar"><i id="hud-use-bar"></i></i></div>
   <div id="hud-kit" hidden></div>
+  <div id="hud-board" hidden></div>
   <ul id="feed"></ul>
   <div id="hint" aria-live="polite"></div>
   <div id="kill-badge" aria-hidden="true"></div>
@@ -165,6 +191,7 @@
     <div class="gun-line"><span id="hud-gun-name"></span><span id="hud-gun-icon"></span></div>
     <div class="ammo-line"><b id="ammo"></b><span id="mag"></span></div>
   </div>
+  <div id="armory" hidden></div>
   <div id="notice">
     <b id="notice-title"></b>
     <span id="notice-count"></span>
@@ -221,6 +248,8 @@
 <script src="src/features/maps/spike.js"></script>
 <script src="src/features/maps/map-bot.js"></script>
 <script src="src/features/maps/site-drill.js"></script>
+<script src="src/features/deathmatch/rival.js"></script>
+<script src="src/features/deathmatch/deathmatch.js"></script>
 <script src="src/features/maps/plan.js"></script>
 <script src="src/features/warmup/plan.js"></script>
 <script src="src/features/program/program.js"></script>
@@ -228,12 +257,14 @@
 <script src="src/app/drill-icons.js"></script>
 <script src="src/app/hud.js"></script>
 <script src="src/app/soundscape.js"></script>
+<script src="src/app/armory.js"></script>
 <script src="src/app/stage.js"></script>
 <script src="src/app/lobby.js"></script>
 <script src="src/app/drill-sets.js"></script>
 <script src="src/app/recoil-page.js"></script>
 <script src="src/app/warmup-page.js"></script>
 <script src="src/app/map-page.js"></script>
+<script src="src/app/deathmatch-page.js"></script>
 <script src="src/app/main.js"></script>
 </body>
 </html>

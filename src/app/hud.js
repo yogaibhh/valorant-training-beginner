@@ -23,6 +23,10 @@
     const d = job.drill;
     const set = job.sets && job.sets.length > 1 ? { label: "Drill", value: `${job.index + 1}/${job.sets.length}` } : null;
     if (!d) return { mid: { label: "", value: "" }, right: set };
+    if (d.board) {
+      const lead = d.board.find((f) => !f.you);
+      return { mid: { label: `First to ${d.goal}`, value: clock(d.timeLeft) }, left: { label: "You", value: d.me.kills }, right: { label: lead.name, value: lead.kills } };
+    }
     if (d.wins !== undefined) {
       const mid = d.timeLeft !== undefined ? { label: rounds(d.progress).value, value: clock(d.timeLeft) } : rounds(d.progress);
       if (d.spike) mid.label = "Spike";
@@ -59,11 +63,32 @@
     let gunShown = null;
 
     function kill(kind, gunId, streak, ability) {
-      const row = h("li", null, h("b", null, "You"), ability ? AT.abilityIcon(ability) : AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
+      feed("You", "Bot", ability ? AT.abilityIcon(ability) : AT.guns.icon(gunId), kind === "head", "mine");
+      showBadge(kind, streak);
+    }
+
+    // side: "mine", "me" when you went down, or "other".
+    function feed(by, who, icon, head, side) {
+      const row = h("li", { class: side }, h("b", null, by), icon, head ? h("i", { title: "Headshot" }) : null, h("span", null, who));
       $("feed").prepend(row);
       while ($("feed").children.length > 4) $("feed").lastChild.remove();
       setTimeout(() => row.remove(), FEED_TIME);
+    }
+
+    function showBadge(kind, streak) {
       $("kill-badge").replaceChildren(badge(kind, streak));
+    }
+
+    // The score table while Tab is held, or while you are down.
+    let boardHeld = false, boardShown = "";
+    function showBoard(d) {
+      const show = Boolean(d && d.board && (boardHeld || !d.me.alive || d.over));
+      $("hud-board").hidden = !show;
+      if (!show) return;
+      const text = d.board.map((f) => `${f.name}${f.kills}/${f.deaths}`).join();
+      if (text === boardShown && $("hud-board").firstChild) return;
+      boardShown = text;
+      $("hud-board").replaceChildren(AT.deathmatchPage.boardTable(d.board));
     }
 
     // Two ability slots: key, icon, and how many uses are left.
@@ -74,13 +99,17 @@
       if (!belt) return;
       if (kitShown !== belt.kit) {
         kitShown = belt.kit;
-        $("hud-kit").replaceChildren(...belt.slots.map((s, i) => h("div", { class: "slot" }, h("b", null, AT.kits.KEYS[i]), AT.abilityIcon(s.id),
+        $("hud-kit").classList.toggle("many", belt.slots.length > 2);
+        $("hud-kit").replaceChildren(...belt.slots.map((s, i) => h("div", { class: "slot" }, h("b", null, (belt.kit.keys || AT.kits.KEYS)[i]), AT.abilityIcon(s.id),
           h("span", null, ...Array.from({ length: s.most }, () => h("i"))))));
       }
       belt.slots.forEach((s, i) => {
         const slot = $("hud-kit").children[i];
         slot.classList.toggle("spent", s.left === 0);
-        slot.querySelectorAll("i").forEach((pip, k) => pip.classList.toggle("on", k < s.left));
+        slot.querySelectorAll("i").forEach((pip, k) => {
+          pip.classList.toggle("on", k < s.left);
+          pip.style.setProperty("--ready", k === s.left ? s.ready : 0);
+        });
       });
     }
 
@@ -122,6 +151,7 @@
 
       showMap(job);
       const d = job.drill;
+      showBoard(d);
       const fight = Boolean(d && d.hp !== undefined);
       $("hud-health").hidden = !fight;
       if (fight) {
@@ -148,7 +178,7 @@
       put("hint", d && d.hint && d.hint.until > job.clock ? d.hint.text : "");
     }
 
-    return { show, kill, clear };
+    return { show, kill, feed, badge: showBadge, board: (on) => (boardHeld = on), clear };
   }
 
   AT.createHud = createHud;

@@ -62,13 +62,13 @@
       s.noise(to, { seconds: 0.07, gain: 0.4, from: 900, end: 200 });
     },
 
-    flashThrow: (s, { pan = 0, seconds = 0.9 } = {}) => {
-      const to = s.spot({ pan, gain: 0.9, wet: 0.3 });
+    flashThrow: (s, { pan = 0, far = 0, seconds = 0.9 } = {}) => {
+      const to = s.spot({ ...near({ pan, far }, 0.9), wet: 0.3 });
       s.noise(to, { seconds: 0.2, gain: 0.4, type: "bandpass", from: 700, end: 2400, q: 1.5, attack: 0.06 });
       s.tone(to, { at: 0.08, seconds: 0.08, gain: 0.16, attack: seconds - 0.16, from: 420, end: 1900 });
     },
-    flashPop: (s, { pan = 0, blind = false } = {}) => {
-      const to = s.spot({ pan, gain: 0.75, wet: 0.7 });
+    flashPop: (s, { pan = 0, far = 0, blind = false } = {}) => {
+      const to = s.spot({ ...near({ pan, far }, 0.75), wet: 0.7 });
       s.noise(to, { seconds: 0.13, gain: 0.8, type: "highpass", from: 2200 });
       s.tone(to, { seconds: 0.2, gain: 0.7, from: 420, end: 70, drive: true });
       if (blind) s.tone(s.spot({ gain: 0.2 }), { at: 0.05, seconds: 1.5, gain: 0.3, from: 3150 });
@@ -91,13 +91,14 @@
       const to = s.spot({ ...near(place), wet: 0.8 });
       [[0, 880], [0.12, 1318]].forEach(([at, from]) => s.tone(to, { at, seconds: 0.55, gain: 0.35, from, end: from * 0.98 }));
     },
-    dash: (s) => {
-      const to = s.spot({ gain: 1, wet: 0.2 });
+    dash: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.2 });
       s.noise(to, { seconds: 0.28, gain: 0.6, type: "bandpass", from: 400, end: 3400, q: 0.9, attack: 0.04 });
       s.tone(to, { seconds: 0.2, gain: 0.3, from: 110, end: 260 });
     },
-    heal: (s) => [[0, 523.25], [0.14, 659.25], [0.28, 783.99]].forEach(([at, from]) =>
-      s.tone(s.spot({ gain: 0.4, wet: 0.5 }), { at, seconds: 0.7, gain: 0.3, attack: 0.05, from })),
+    heal: (s, place) => [[0, 523.25], [0.14, 659.25], [0.28, 783.99]].forEach(([at, from]) =>
+      s.tone(s.spot({ ...near(place, 0.4), wet: 0.5 }), { at, seconds: 0.7, gain: 0.3, attack: 0.05, from })),
+    pickup: (s) => [[0, 587.33], [0.07, 880]].forEach(([at, from]) => s.tone(s.spot({ gain: 0.6, wet: 0.2 }), { at, seconds: 0.22, gain: 0.4, type: "triangle", from })),
     wall: (s, place) => {
       const to = s.spot({ ...near(place), wet: 0.3 });
       s.noise(to, { seconds: 0.25, gain: 0.5, from: 500, end: 1600, attack: 0.05 });

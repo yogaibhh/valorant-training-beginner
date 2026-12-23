@@ -3,7 +3,7 @@
   const AT = (root.AT = root.AT || {});
   const KEY = "aim-trainer.v1";
   const EMPTY = { sens: 0.201, scoped: 0.91, dpi: null, raw: null, history: {}, finderRuns: [], quiz: {}, program: {},
-    mainGun: "vandal", duelLevel: 1, siteLevel: {}, kit: "controller", focus: null, volume: 0.7 };
+    mainGun: "vandal", duelLevel: 1, siteLevel: {}, kit: "controller", deathmatch: {}, focus: null, volume: 0.7 };
 
   function load() {
     try {

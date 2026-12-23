@@ -20,7 +20,13 @@
 
     // Walk somewhere on its own. `job` is what it does on arrival.
     send(x, z, job, wait = 0) {
-      Object.assign(this, { path: this.level.nav.route(this.x, this.z, x, z), job, wait, busy: 0 });
+      const { nav } = this.level, path = nav.route(this.x, this.z, x, z);
+      // Pushed close to a corner? Then step back onto the route first.
+      if (path.length && !nav.straight(this.x, this.z, this.y, ...path[0])) {
+        const n = nav.nearest(this.x, this.z);
+        path.unshift([n.i * nav.cell, n.j * nav.cell]);
+      }
+      Object.assign(this, { path, job, wait, busy: 0 });
     }
 
     follow(points, job, wait) {

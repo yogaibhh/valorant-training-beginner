@@ -37,13 +37,13 @@
       return {
         range: d.range, level: d.map, walker: d.walker,
         get enemies() { return d.enemies; }, get spike() { return d.spike; },
-        get hp() { return d.hp; }, set hp(v) { d.hp = v; }, set windup(v) { d.windup = v; },
-        noise: (name, place) => d.noise(name, place), say: (text) => d.say(text),
+        get hp() { return d.hp; }, set hp(v) { d.hp = v; },
+        noise: (name, place, extra) => d.noise(name, place, extra), say: (text) => d.say(text),
       };
     }
 
-    noise(name, place) {
-      this.noises.push({ name, place });
+    noise(name, place, extra) {
+      this.noises.push({ name, place, extra });
     }
 
     say(text, seconds = 1.4) {
@@ -370,7 +370,7 @@
       range.yaw = yaw;
       this.belt = new Toolbelt({
         range, level: map, walker: this.walker, enemies: this.enemies, hp: 40, spike: null,
-        noise: (name, place) => this.noises.push({ name, place }), say: (text) => (this.hint = { text, until: this.time + 1.2 }),
+        noise: (name, place, extra) => this.noises.push({ name, place, extra }), say: (text) => (this.hint = { text, until: this.time + 1.2 }),
       }, kit || AT.kits.KITS[0], true);
     }
 

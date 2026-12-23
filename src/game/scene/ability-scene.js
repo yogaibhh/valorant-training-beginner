@@ -13,6 +13,7 @@
     const { now } = s, X = (x) => x - range.eyeX, Z = (z) => z - range.eyeZ;
     if (s.spike) spike(brush, s.spike, X, Z, now);
     if (s.wall) wall(brush, s.wall, X, Z, now);
+    for (const p of s.packs || []) pack(brush, p, X, Z, now);
     for (const t of s.thrown) {
       brush.tint([0.37, 0.89, 0.78], 1);
       brush.put(brush.mesh.orb, at(X(t.x), t.y + G, Z(t.z), 0.09));
@@ -32,6 +33,16 @@
     const beat = p.beepIn > 0 ? Math.max(0, 1 - (now * 1000 % 1000) / 1000) : 0;
     tint(p.defused > 0 ? [0.37, 0.89, 0.78] : [1, 0.62 + 0.3 * beat, 0.16], 1);
     put(mesh.glow, at(x, y + 0.52, z, 0.13, 0.2, 0.13));
+    clear();
+  }
+
+  // Health and ammo: a turning green cross.
+  function pack({ mesh, put, tint, clear }, p, X, Z, now) {
+    if (p.until - now < 3 && Math.floor(now * 6) % 2) return; // blinks before it goes
+    if (Math.hypot(X(p.x), Z(p.z)) < 1) return; // would fill the screen
+    const x = X(p.x), z = Z(p.z), y = G + p.y + 0.5 + 0.06 * Math.sin(now * 3), c = Math.cos(now * 2), n = Math.sin(now * 2);
+    tint([0.35, 0.95, 0.5], 1);
+    for (const [wide, tall] of [[0.42, 0.14], [0.14, 0.42]]) put(mesh.glow, frame([c * wide, 0, n * wide], [0, tall, 0], [-n * 0.1, 0, c * 0.1], [x, y, z]));
     clear();
   }
 

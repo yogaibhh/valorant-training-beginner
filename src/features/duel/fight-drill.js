@@ -64,7 +64,7 @@
       for (const t of traces) {
         this.range.marks.push(Object.assign({ hit: Boolean(t.zone) }, t.point));
         if (!t.zone) continue;
-        this.wound(t.bot, damageAt(this.weapon, Math.hypot(t.bot.x, t.bot.z), t.zone), now);
+        this.wound(t.bot, damageAt(this.weapon, Math.hypot(t.bot.x, t.bot.z), t.zone), now, t.zone);
         best = t.zone === "head" ? "head" : best || "body";
       }
       this.range.marks = this.range.marks.slice(-40);
@@ -130,5 +130,5 @@
   const value = (s) => s.level * 100 + s.wins;
   const format = (v) => `Level ${Math.floor(v / 100)}, ${v % 100} wins`;
 
-  AT.fight = { FightDrill, HEALTH, TOP_LEVEL, nextLevel, value, format };
+  AT.fight = { FightDrill, ramp, HEALTH, TOP_LEVEL, nextLevel, value, format };
 })(globalThis);

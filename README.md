@@ -1,6 +1,6 @@
 # Aim Yard
 
-A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map with abilities, planting and defusing, movement drills and decision practice.
+A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map with abilities, planting and defusing, a deathmatch against up to 13 bots, movement drills and decision practice.
 
 ![Main screen](docs/main.jpg)
 
@@ -36,6 +36,25 @@ These are general tools made for this trainer, not the abilities of any Valorant
 
 Afterwards you see on the plan where you were shot and from where.
 
+## Deathmatch
+
+![Deathmatch with 13 bots](docs/deathmatch.jpg)
+
+Everyone against everyone on Dermaga. The bots hunt each other as much as they hunt you.
+
+- **Quick:** first to 20 kills, or 5 minutes. **Full:** first to 40 kills, or 9 minutes.
+- 6, 9 or 13 bots. They move up a level when you finish in the top third and down when you finish in the bottom third.
+- You come back after 2 seconds, away from the others, and cannot be hurt for 1.5 seconds or until you fire.
+- Whoever goes down drops a green cross that restores health and ammo.
+- All 20 guns are free. Press **B** to pick one. The match waits while the menu is open.
+- You carry all seven abilities, and they come back on their own.
+
+| Q | E | X | Z | V | G | T |
+|---|---|---|---|---|---|---|
+| Smoke | Flash, 2 uses | Dash | Fire | Scan | Barricade | Heal |
+
+Bots use flash, smoke, fire, dash and heal, but not scan or the barricade.
+
 ## Getting started
 
 There is nothing to install. Open `index.html` in Edge or Chrome.
@@ -68,7 +87,10 @@ Pick one address and stick with it. The browser keeps scores per address, so sco
 | R | Reload |
 | Q / E | Use your two abilities, on the map |
 | F | Hold to plant or defuse |
-| 1 / 2 / 3 | Answer how many enemies you saw |
+| 1 / 2 or scroll wheel | Switch between main gun and sidearm, in deathmatch |
+| B | Pick a gun, in deathmatch |
+| Tab | Hold for the score, in deathmatch |
+| 1 / 2 / 3 | Answer how many enemies you saw, in the peek drills |
 | Esc | Pause |
 
 Use C to crouch while you hold W. Browsers close the tab on Ctrl+W, so the trainer asks for confirmation if you press it during a drill.
@@ -80,6 +102,7 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 | Tab | Contents |
 |---|---|
 | **Play** | A 10 minute warm-up that ends with two rounds on the map, daily missions, and 12 duels against a bot that shoots back |
+| **Deathmatch** | Up to 13 bots, every gun and every ability |
 | **Map** | Attack, defend, retake or explore Dermaga in one of four roles |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
@@ -118,7 +141,7 @@ src/
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
     scene/         3D models, shaders, effects, the gun in hand
-  features/        one folder per feature: duel, recoil, training, maps, abilities, ...
+  features/        one folder per feature: duel, recoil, training, maps, deathmatch, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests
 ```

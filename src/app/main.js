@@ -49,6 +49,7 @@
     AT.recoilPage.renderShop();
     renderDuel();
     AT.mapPage.render();
+    AT.deathmatchPage.render();
     renderProgram();
   }
 
@@ -264,6 +265,7 @@
   AT.lobby.connect(renderHome);
   AT.recoilPage.connect({ goHome });
   AT.mapPage.connect({ goHome });
+  AT.deathmatchPage.connect({ goHome });
   warmupPage.connect({ goHome, tick });
   goHome();
 })(globalThis);

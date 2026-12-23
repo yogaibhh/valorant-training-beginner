@@ -29,15 +29,15 @@
       return true;
     }
 
-    function start(job) {
-      was = { drill: job.drill, me: { x: job.range.eyeX, z: job.range.eyeZ, far: STRIDE * 0.7 }, inAir: false, died: job.drill.died, bots: new Map(), reloading: false, scoped: false, orb: null, hp: job.drill.hp, wins: job.drill.wins, losses: job.drill.losses };
+    function start(job, gunId) {
+      was = { drill: job.drill, me: { x: job.range.eyeX, z: job.range.eyeZ, far: STRIDE * 0.7 }, inAir: false, died: job.drill.died, bots: new Map(), reloading: false, scoped: false, gun: gunId, orb: null, hp: job.drill.hp, wins: job.drill.wins, losses: job.drill.losses };
       AT.sound.start();
       if (job.drill.gun) AT.sound.equip();
     }
 
     function update(job, gun, dt) {
       const { range, drill } = job;
-      if (!was || was.drill !== drill) start(job);
+      if (!was || was.drill !== drill) start(job, gun.id);
 
       const inAir = range.airborne;
       const stepped = footfall(was.me, range.eyeX, range.eyeZ, dt);
@@ -52,16 +52,19 @@
 
       if (gun.reloading && !was.reloading) AT.sound.reload(gun.id, drill.gun.reloadAt - job.clock);
       if (gun.scoped !== was.scoped) AT.sound.scope();
+      if (gun.id !== was.gun) AT.sound.equip();
+      was.gun = gun.id;
       was.reloading = gun.reloading;
       was.scoped = gun.scoped;
 
-      for (const { name, place } of drill.noises ? drill.noises.splice(0) : []) {
+      for (const { name, place, extra } of drill.noises ? drill.noises.splice(0) : []) {
         const p = place && { x: place.x - range.eyeX, z: place.z - range.eyeZ };
-        AT.sound[name](p && { pan: panOf(range, p), far: Math.hypot(p.x, p.z) });
+        AT.sound[name](p && { pan: panOf(range, p), far: Math.hypot(p.x, p.z), ...extra });
       }
 
-      if (range.orb && !was.orb) AT.sound.flashThrow({ pan: panOf(range, range.orb), seconds: drill.windup });
-      if (!range.orb && was.orb) AT.sound.flashPop({ pan: panOf(range, was.orb), blind: range.blind > 0.9 });
+      // Flashes from abilities report themselves, only the flash drill needs this.
+      if (!drill.belt && range.orb && !was.orb) AT.sound.flashThrow({ pan: panOf(range, range.orb), seconds: drill.windup });
+      if (!drill.belt && !range.orb && was.orb) AT.sound.flashPop({ pan: panOf(range, was.orb), blind: range.blind > 0.9 });
       was.orb = range.orb;
 
       if (drill.hp < was.hp || drill.died > was.died) AT.sound.hurt();
@@ -72,9 +75,9 @@
       [was.wins, was.losses] = [drill.wins, drill.losses];
     }
 
-    // Bots carry a Vandal.
+    // Bots carry a Vandal, unless they say otherwise.
     function enemyShot(range, bot) {
-      AT.sound.shot("vandal", { far: true, pan: panOf(range, bot) });
+      AT.sound.shot(bot.gun || "vandal", { far: true, pan: panOf(range, bot), gain: bot.away ? 1.25 / (1 + bot.away / 18) : 1 });
     }
 
     return { update, enemyShot };

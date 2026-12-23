@@ -17,6 +17,7 @@
     onLock(locked) {
       if (!job) return;
       job.paused = !locked;
+      if (locked) closeArmory();
       held.clear();
       if (job.drill && job.drill.release) job.drill.release();
       last = performance.now();
@@ -50,6 +51,9 @@
     onRelease() {
       if (job && job.drill && job.drill.release) job.drill.release();
     },
+    onWheel() {
+      if (job && !job.paused && job.drill && job.drill.swap) job.drill.swap();
+    },
     onScope() {
       if (job && !job.paused && job.drill && job.drill.scope) job.drill.scope();
     },
@@ -59,7 +63,7 @@
   const QUIET = ["ghost", "phantom", "spectre"];
   function gunInHand() {
     if (job.slide) return null;
-    const id = job.set.gun || AT.store.data.mainGun;
+    const id = (job.drill && job.drill.weapon && job.drill.weapon.id) || job.set.gun || AT.store.data.mainGun;
     const g = job.drill && job.drill.gun;
     return { id, quiet: QUIET.includes(id), reloading: Boolean(g && g.reloadAt !== null), scoped: Boolean(g && g.scoped) };
   }
@@ -74,12 +78,40 @@
   // A bullet hit. If a bot is gone because of it, that was a kill.
   function landed(kind, before) {
     flash = { kind, until: performance.now() + 100 };
+    if (job.drill.feed) return AT.sound.hit(kind); // kills arrive through the feed
     if (before.some((b) => !job.range.bots.includes(b))) {
       job.streak++;
       AT.sound.kill(job.streak, kind);
       if (kind === "head") AT.sound.hit(kind);
       hud.kill(kind, gunInHand().id, job.streak);
     } else AT.sound.hit(kind);
+  }
+
+  // Everyone's kills in a deathmatch, yours with a badge and a sound.
+  function news() {
+    for (const f of job.drill.feed.splice(0)) {
+      hud.feed(f.by, f.who, f.gun ? AT.guns.icon(f.gun) : AT.abilityIcon(f.ability), f.head, f.mine ? "mine" : f.me ? "me" : "other");
+      if (f.me) job.streak = 0;
+      if (!f.mine) continue;
+      job.streak++;
+      AT.sound.kill(job.streak, f.head ? "head" : "body");
+      hud.badge(f.head ? "head" : "body", job.streak);
+    }
+  }
+
+  // The gun menu frees the mouse, so the match waits until you are back.
+  function openArmory() {
+    $("armory").hidden = false;
+    AT.fillArmory($("armory"), job.drill.arms, (id) => {
+      job.drill.take(id);
+      AT.deathmatchPage.keepGun(id);
+      resume();
+    }, resume);
+    pointer.unlock();
+  }
+
+  function closeArmory() {
+    $("armory").hidden = true;
   }
 
   // W, A, S and D move, Space jumps, C or Ctrl crouches, Q and E use
@@ -89,7 +121,8 @@
     KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
     KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
   };
-  const ABILITY = { KeyQ: 0, KeyE: 1 };
+  // Which ability a key belongs to, or -1.
+  const abilityOf = (code) => (job.drill.belt ? (job.drill.belt.kit.keys || AT.kits.KEYS).indexOf(code.replace("Key", "")) : -1);
   const DUCK = ["KeyC", "ControlLeft", "ControlRight"];
   const WALK = ["ShiftLeft", "ShiftRight"];
   const WALK_SPEED = 0.55;
@@ -97,6 +130,15 @@
   function onKey(event, down) {
     if (!job || job.slide) return;
     const { code } = event;
+    if (job.paused && !$("armory").hidden && down && (code === "KeyB" || code === "Escape")) {
+      event.preventDefault();
+      return resume();
+    }
+    if (code === "Tab" && !job.paused) {
+      event.preventDefault();
+      hud.board(down);
+      return;
+    }
     if (!job.paused && (event.ctrlKey || code === "Space" || MOVES[code])) event.preventDefault();
     if (MOVES[code] || DUCK.includes(code) || WALK.includes(code)) {
       if (down) held.add(code);
@@ -110,8 +152,10 @@
     }
     if (!down || event.repeat || job.paused || !job.drill) return;
     if (code === "Space") job.range.wantJump = true;
-    else if (ABILITY[code] !== undefined && job.drill.ability) {
-      if (!job.drill.ability(ABILITY[code], job.clock)) AT.sound.empty();
+    else if (code === "KeyB" && job.drill.take) openArmory();
+    else if (job.drill.swap && /^(Digit|Numpad)[12]$/.test(code)) job.drill.swap(Number(code.slice(-1)) - 1);
+    else if (abilityOf(code) >= 0 && job.drill.ability) {
+      if (!job.drill.ability(abilityOf(code), job.clock)) AT.sound.empty();
     } else if (code === "KeyR" && job.drill.reload) job.drill.reload(job.clock);
     else if (job.drill.answer && /^(Digit|Numpad)[1-3]$/.test(code)) job.drill.answer(Number(code.slice(-1)));
   }
@@ -188,12 +232,18 @@
   }
 
   function resume() {
-    pointer.lock().catch(() => showNotice("The mouse is not locked yet. Wait a moment, then click Resume."));
+    pointer.lock().catch(() => {
+      if (!job) return;
+      closeArmory();
+      showNotice("The mouse is not locked yet. Wait a moment, then click Resume.");
+    });
   }
 
   function close() {
     job = null;
     flash = null;
+    closeArmory();
+    hud.board(false);
     $("stage").hidden = true;
     delete document.body.dataset.stage;
     if (pointer.locked()) pointer.unlock();
@@ -202,7 +252,7 @@
   function showNotice(problem) {
     if (!job) return;
     const paused = job.paused;
-    $("notice").hidden = !paused && !job.slide && job.countdown <= 0;
+    $("notice").hidden = !$("armory").hidden || (!paused && !job.slide && job.countdown <= 0);
     $("notice-actions").hidden = !paused;
     $("notice-count").textContent = !paused && !job.slide && job.countdown > 0 ? Math.ceil(job.countdown) : "";
     if (paused) {
@@ -250,6 +300,7 @@
     const before = job.range.bots.slice();
     const fired = job.drill.update(dt, job.clock);
     if (job.drill.press) gunFeedback(fired, before);
+    if (job.drill.feed) news();
     if (job.drill.takedown) {
       job.streak++;
       AT.sound.kill(job.streak, "body");

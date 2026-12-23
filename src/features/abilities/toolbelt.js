@@ -22,6 +22,7 @@
 
     reset() {
       this.charges = this.kit.slots.map(([, n]) => n);
+      this.waited = this.kit.slots.map(() => 0); // seconds towards the next charge
       Object.assign(this, { smokes: [], fires: [], scans: [], thrown: [], orbs: [], wall: null, boom: null, healing: 0, readyAt: 0 });
       this.host.level.setExtra([]);
       Object.assign(this.host.range, { smokes: this.smokes, orb: null, blind: 0 });
@@ -32,7 +33,18 @@
     }
 
     get slots() {
-      return this.kit.slots.map(([id, most], i) => ({ id, most, left: this.charges[i] }));
+      return this.kit.slots.map(([id, most, back], i) => ({ id, most, left: this.charges[i], ready: back && this.charges[i] < most ? this.waited[i] / back : 1 }));
+    }
+
+    // Some kits get their charges back over time.
+    _recharge(dt) {
+      this.kit.slots.forEach(([, most, back], i) => {
+        if (!back || this.charges[i] >= most) return;
+        this.waited[i] += dt;
+        if (this.waited[i] < back) return;
+        this.waited[i] = 0;
+        this.charges[i]++;
+      });
     }
 
     // Returns false when there is nothing to use.
@@ -48,6 +60,7 @@
 
     step(dt, now) {
       const { range } = this.host;
+      this._recharge(dt);
       range.blind = Math.max(0, range.blind - dt / FLASH.blind);
       for (const t of this.thrown.filter((o) => now >= o.at)) t.land(now);
       this.thrown = this.thrown.filter((o) => now < o.at);
@@ -65,9 +78,14 @@
       }
     }
 
+    // The fire someone is standing in, if any.
+    fireAt(x, z, y) {
+      return this.fires.find((f) => Math.hypot(f.x - x, f.z - z) < f.radius && Math.abs(f.y - y) < 1);
+    }
+
     // Health lost to fire this frame by someone standing here.
     burn(x, z, y, dt) {
-      return this.fires.some((f) => Math.hypot(f.x - x, f.z - z) < f.radius && Math.abs(f.y - y) < 1) ? FIRE.perSecond * dt : 0;
+      return this.fireAt(x, z, y) ? FIRE.perSecond * dt : 0;
     }
 
     // A bot pushes against the barricade until it gives way.
@@ -101,17 +119,25 @@
     }
 
     _smoke(now) {
-      return this._throw(SMOKE.reach, SMOKE.fly, now, (to, when) => {
-        this.smokes.push({ x: to.x, z: to.z, y: to.y + 1.2, radius: SMOKE.radius, start: when, until: when + SMOKE.seconds });
-        this.host.noise("smoke", to);
-      });
+      return this._throw(SMOKE.reach, SMOKE.fly, now, (to, when) => this._spread("smoke", to, when));
     }
 
     _fire(now) {
-      return this._throw(FIRE.reach, FIRE.fly, now, (to, when) => {
-        this.fires.push({ x: to.x, z: to.z, y: to.y, radius: FIRE.radius, start: when, until: when + FIRE.seconds });
-        this.host.noise("fire", to);
-      });
+      return this._throw(FIRE.reach, FIRE.fly, now, (to, when) => this._spread("fire", to, when));
+    }
+
+    _spread(id, to, when, by) {
+      if (id === "smoke") this.smokes.push({ x: to.x, z: to.z, y: to.y + 1.2, radius: SMOKE.radius, start: when, until: when + SMOKE.seconds });
+      else this.fires.push({ x: to.x, z: to.z, y: to.y, radius: FIRE.radius, start: when, until: when + FIRE.seconds, by });
+      this.host.noise(id, to);
+    }
+
+    // A bot throws a smoke or a fire. Nothing happens if there is no floor there.
+    lob(id, by, { x, z }, now) {
+      const { level } = this.host;
+      if (!level.isFloor(x, z)) return;
+      const to = { x, z, y: level.groundAt(x, z, by.y) }, fly = 0.7;
+      this.thrown.push({ from: { x: by.x, y: by.y + 1.5, z: by.z }, to, start: now, at: now + fly, land: (when) => this._spread(id, to, when, by) });
     }
 
     _scan(now) {
@@ -133,10 +159,10 @@
       return true;
     }
 
-    // Also used by bots, whose flashes only blind the player.
-    throwFlash(from, to, fly, now, mine) {
-      this.orbs.push({ from, to, start: now, at: now + fly, mine });
-      this.host.windup = fly;
+    // Bots throw these too. With `by`, everyone but the thrower can be blinded, without it only you.
+    throwFlash(from, to, fly, now, mine, by) {
+      this.orbs.push({ from, to, start: now, at: now + fly, mine, by });
+      this.host.noise("flashThrow", from, { seconds: fly });
     }
 
     _pop(o, now) {
@@ -149,16 +175,18 @@
         range.blind = 1;
         this.host.say(o.mine ? "You flashed yourself" : "Flashed");
       }
-      if (!o.mine) return;
+      this.host.noise("flashPop", o.to, { blind: range.blind > 0.9 });
+      if (!o.mine && !o.by) return;
       let hit = 0;
       for (const e of enemies) {
+        if (e === o.by) continue;
         const turn = Math.abs(((Math.atan2(o.to.x - e.x, o.to.z - e.z) / RAD - e.heading() + 540) % 360) - 180);
         if (turn > FLASH.facing || !reaches({ x: e.x, y: headY(e.bot) - FLOOR, z: e.z })) continue;
         e.blindUntil = now + FLASH.botBlind;
         e.seen = 0;
         hit++;
       }
-      if (hit) this.host.say(`${hit} blinded`);
+      if (hit && o.mine) this.host.say(`${hit} blinded`);
     }
 
     _dash() {
@@ -211,11 +239,19 @@
         const t = clamp((now - o.start) / (o.at - o.start), 0, 1), arc = 1.4 * t * (1 - t);
         return { x: o.from.x + (o.to.x - o.from.x) * t, y: o.from.y + (o.to.y - o.from.y) * t + arc, z: o.from.z + (o.to.z - o.from.z) * t };
       };
-      range.scene = { now, smokes: this.smokes, fires: this.fires, scans: this.scans, wall: this.wall, thrown: this.thrown.map(fly), spike: this.boom ? null : this.host.spike || null, boom: this.boom };
-      const orb = this.orbs[0] && fly(this.orbs[0]);
-      range.orb = orb ? { x: orb.x - range.eyeX, y: orb.y + FLOOR, z: orb.z - range.eyeZ } : null;
+      range.scene = { now, smokes: this.smokes, fires: this.fires, scans: this.scans, wall: this.wall, packs: this.host.packs || [], thrown: this.thrown.map(fly), spike: this.boom ? null : this.host.spike || null, boom: this.boom };
+      const seen = this.orbs.map(fly).map((o) => ({ x: o.x - range.eyeX, y: o.y + FLOOR, z: o.z - range.eyeZ }));
+      range.orb = seen[0] || null;
+      range.moreOrbs = seen.slice(1);
     }
   }
+
+  // Does the line from o along all of d pass through this smoke?
+  Toolbelt.smokeBlocks = (o, d, s) => {
+    const x = s.x - o.x, y = s.y - o.y, z = s.z - o.z;
+    const t = clamp((x * d.x + y * d.y + z * d.z) / (d.x * d.x + d.y * d.y + d.z * d.z || 1), 0, 1);
+    return Math.hypot(d.x * t - x, d.y * t - y, d.z * t - z) < s.radius;
+  };
 
   AT.Toolbelt = Toolbelt;
 })(globalThis);

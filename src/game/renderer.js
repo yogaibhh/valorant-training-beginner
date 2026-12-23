@@ -283,8 +283,9 @@
         putBot(f.x - eyeX, f.y - 0.5 * k, f.z - eyeZ, Math.max(FLOOR, f.feet - 0.5 * k), { swing: 0, reach: 0 });
       }
       fade(1);
-      if (range.orb) {
-        const { x, y, z } = range.orb;
+      for (const orb of [range.orb, ...(range.moreOrbs || [])]) {
+        if (!orb) continue;
+        const { x, y, z } = orb;
         gl.depthMask(false); // or the halo would hide the core inside it
         for (const [size, alpha, colour] of [[0.52, 0.3, [0.1, 0.25, 1]], [0.34, 0.55, [0.2, 0.55, 1]], [0.2, 1, [1, 1, 1]]]) {
           tint(colour, 1);

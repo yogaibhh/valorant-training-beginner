@@ -12,6 +12,7 @@
   class Nav {
     constructor(level, start) {
       this.level = level;
+      this.cell = CELL;
       this.nodes = new Map(); // key -> { i, j, y, links }
       const first = { i: snap(start.x), j: snap(start.z), y: 0, links: new Set() };
       this.nodes.set(key(first.i, first.j), first);
@@ -56,6 +57,11 @@
         if (d < gap) [best, gap] = [n, d];
       }
       return best;
+    }
+
+    // Is there a straight, walkable line between two points?
+    straight(x, z, y, toX, toZ) {
+      return this._walk(x, z, y, toX, toZ, BODY - 0.05) !== null;
     }
 
     neighbours(n) {

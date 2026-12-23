@@ -35,6 +35,9 @@
     document.addEventListener("mouseup", (e) => {
       if (e.button === 0) handlers.onRelease();
     });
+    document.addEventListener("wheel", (e) => {
+      if (locked() && handlers.onWheel) handlers.onWheel(Math.sign(e.deltaY));
+    }, { passive: true });
     document.addEventListener("contextmenu", (e) => {
       if (locked()) e.preventDefault();
     });

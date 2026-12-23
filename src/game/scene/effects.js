@@ -33,12 +33,11 @@
         this.seenMarks.add(m);
         this.burst(m.x + eyeX, m.y, m.z + eyeZ, m.hit ? [1, 0.25, 0.28] : [0.85, 0.75, 0.58], m.hit ? 5 : 3, 1.6);
       }
-      if (now - this.lastHit < 0.15) {
-        for (const old of this.bots) {
-          if (range.bots.includes(old.bot)) continue;
-          this.fallen.push(Object.assign({ age: 0 }, old));
-          this.burst(old.x, old.y - 0.2, old.z, [1, 0.27, 0.33], 14, 2.6);
-        }
+      const justHit = now - this.lastHit < 0.15;
+      for (const old of this.bots) {
+        if (range.bots.includes(old.bot) || !(justHit || old.bot.down)) continue;
+        this.fallen.push(Object.assign({ age: 0 }, old));
+        this.burst(old.x, old.y - 0.2, old.z, [1, 0.27, 0.33], 14, 2.6);
       }
       this.bots = range.bots.map((bot) => ({ bot, x: bot.x + eyeX, y: AT.world.headY(bot), z: bot.z + eyeZ, feet: bot.feet }));
       for (const s of this.sparks) {

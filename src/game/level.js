@@ -87,12 +87,11 @@
     }
 
     // May someone with their feet at this height move from one spot to the next?
-    // Already touching a box is fine as long as the step leads away from it.
+    // Already touching a box is fine as long as the step does not go deeper into it.
     canMove(x, z, toX, toZ, feet, radius) {
-      const touches = (b, px, pz) => px > b.x0 - radius && px < b.x1 + radius && pz > b.z0 - radius && pz < b.z1 + radius;
-      const reach = (b, px, pz) => Math.abs(px - (b.x0 + b.x1) / 2) + Math.abs(pz - (b.z0 + b.z1) / 2);
-      return !this.boxes.some((b) => b.y1 > feet + STEP_UP && b.y0 < feet + TALL && touches(b, toX, toZ) &&
-        (!touches(b, x, z) || reach(b, toX, toZ) < reach(b, x, z)));
+      const depth = (b, px, pz) => Math.min(px - b.x0, b.x1 - px, pz - b.z0, b.z1 - pz) + radius;
+      return !this.boxes.some((b) => b.y1 > feet + STEP_UP && b.y0 < feet + TALL && depth(b, toX, toZ) > 0 &&
+        depth(b, toX, toZ) > Math.max(0, depth(b, x, z)) + 1e-9);
     }
 
     // Height of the ground under someone whose feet are here.
