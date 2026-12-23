@@ -2,7 +2,7 @@
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { mean } = AT.math;
-  const VARIED = ["peek", "counter", "flash", "hold", "track", "info"];
+  const VARIED = ["peek", "counter", "flash", "hold", "track", "info", "cover", "jump"];
 
   // The varied slot goes to whichever drill was left alone the longest.
   function variedDrill(history) {
@@ -32,7 +32,7 @@
   function focus(summaries) {
     const { strafe, duel, spray, flick } = summaries;
     const moving = Math.max(strafe ? strafe.onMove : 0, duel ? duel.onMove : 0);
-    if (moving > 0.25) return "Stop first, then shoot. Let go of A or D before you click.";
+    if (moving > 0.25) return "Stop first, then shoot. Let go of the movement keys before you click.";
     if (duel && duel.landed > 0 && duel.headshots < 0.25) return "Keep your crosshair at head height, even while walking.";
     if (spray && spray.drift > 0.8) return "At long range fire 1 to 3 bullets, do not spray.";
     if (flick && flick.accuracy !== undefined && flick.accuracy < 0.6) return "Slow down a little. Get the crosshair on the head, then click.";

@@ -1,99 +1,106 @@
-# Lapangan Aim
+# Aim Yard
 
-Trainer Valorant buat pemain baru, jalan langsung di browser. Isinya pemanasan sebelum main, recoil semua senjata, duel lawan bot, gerakan, dan latihan ambil keputusan.
+A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, movement drills and decision practice.
 
-![Layar utama](docs/main.jpg)
+![Main screen](docs/main.jpg)
 
-| Latihan pindah target | Pilih senjata |
+| Spray transfer | Gun picker |
 |---|---|
-| ![Latihan pindah target](docs/tembak.jpg) | ![Pilih senjata](docs/senjata.jpg) |
+| ![Spray transfer drill](docs/drill.jpg) | ![Gun picker](docs/guns.jpg) |
 
-## Cara pakai
+## Getting started
 
-Nggak perlu install apa pun. Buka `index.html` di Edge atau Chrome.
+There is nothing to install. Open `index.html` in Edge or Chrome.
 
-Kalau mau lewat localhost:
+To run it on localhost instead:
 
 ```
 python -m http.server 5500 --bind 127.0.0.1
 ```
 
-Lalu buka http://localhost:5500 dan tekan F11 biar layar penuh.
+Then open http://localhost:5500 and press F11 for full screen.
 
-Pilih salah satu alamat dan pakai terus. Skor disimpan di browser per alamat, jadi skor dari `index.html` dan dari localhost nggak nyambung.
+Pick one address and stick with it. The browser keeps scores per address, so scores from `index.html` and from localhost are separate.
 
-### Pertama kali
+### First time
 
-1. Buka **Setting**, isi sensitivity yang kamu pakai di Valorant.
-2. Klik **Ukur DPI**, lalu geser mouse 10 cm pakai penggaris.
-3. Balik ke **Main**, pilih senjata utama, klik **Mulai**.
+1. Open **Settings** and enter the sensitivity you use in Valorant.
+2. Click **Measure DPI**, then slide the mouse 10 cm along a ruler.
+3. Go back to **Play**, choose your main gun and click **Start**.
 
-### Tombol
+### Controls
 
-| Tombol | Fungsi |
+| Key | What it does |
 |---|---|
-| Mouse | Lihat, klik kiri nembak, klik kanan scope |
-| A / D | Geser kiri dan kanan |
-| Shift | Jalan pelan, langkahnya nggak kedengaran |
+| Mouse | Look, left click shoots, right click scopes |
+| W / A / S / D | Move in the direction you look |
+| Shift | Walk, silent footsteps |
+| C or Ctrl | Crouch |
+| Space | Jump |
 | R | Reload |
-| 1 / 2 / 3 | Jawab jumlah musuh di latihan Ngintip info |
-| Esc | Jeda |
+| 1 / 2 / 3 | Answer how many enemies you saw |
+| Esc | Pause |
 
-## Isi latihan
+Use C to crouch while you hold W. Browsers close the tab on Ctrl+W, so the trainer asks for confirmation if you press it during a drill.
 
-| Tab | Yang dilatih |
+Moving works in the movement drills and in duels. Pure aim and recoil drills keep you in place on purpose.
+
+## What you can practise
+
+| Tab | Contents |
 |---|---|
-| **Main** | Pemanasan 7 menit, misi harian, duel 12 ronde lawan bot yang nembak balik |
-| **Latihan** | Stop cepat, strafe, peek, ngintip info, hindari flash, koreksi kecil, flick, tahan angle, ikuti target |
-| **Senjata** | Recoil 20 senjata dan pindah target dalam satu semprotan |
-| **Otak** | Posisi di denah, kapan pakai skill, keputusan ronde |
-| **Setting** | Volume, sensitivity, DPI, dan tes buta buat cari sensitivity yang cocok |
+| **Play** | A 7 minute warm-up, daily missions, and 12 duels against a bot that shoots back |
+| **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
+| **Guns** | Recoil for 20 guns, and spray transfer across three bots |
+| **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
+| **Settings** | Volume, sensitivity, DPI, and a blind test that finds a sensitivity for you |
 
-Setelah pemanasan, kamu dapat satu fokus buat match hari itu, diambil dari kesalahanmu barusan.
+After the warm-up you get one focus for the day, based on the mistakes you just made.
 
-## Seberapa mirip Valorant
+## How close is it to Valorant
 
-**Sama atau dari data game**
-- Skala mouse (0,07° per hitungan mouse dikali sensitivity) dan sudut pandang 103°.
-- Fire rate, isi peluru, reload, dan damage dari [valorant-api.com](https://valorant-api.com), versi 13.11.
-- Recoil, sebaran peluru, dan kecepatan lari dari [valorant.gs](https://valorant.gs), versi 13.10.
+**The same, or taken from game data**
+- Mouse scale (0.07° per mouse count times sensitivity) and the 103° field of view.
+- Fire rate, magazine size, reload time and damage, from [valorant-api.com](https://valorant-api.com), version 13.11.
+- Recoil, bullet spread, run speed, and what crouching, jumping and landing do to accuracy, from [valorant.gs](https://valorant.gs), version 13.10. Three guns have no jump value there and use the one of their class.
 
-**Perkiraan**
-- Kecepatan reaksi bot dan waktu ledak flash.
-- Kapan recoil pindah kiri dan kanan, kecuali Vandal, Phantom, dan Spectre.
+**Estimates**
+- Bot reaction time and flash timing.
+- When the recoil switches sides, except on the Vandal, Phantom and Spectre.
+- Jump height, crouch height and crouch speed.
 
-**Buatan sendiri**
-- Arena, bot, bentuk senjata, denah, ikon, dan semua suara. Suaranya dibuat lewat kode, nggak ada file audio atau aset dari Riot.
+**Made for this project**
+- The arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
 
-Trainer ini buat pemanasan. Recoil dan duel yang sebenarnya tetap dilatih di Practice Range dan Deathmatch.
+This is a warm-up. Real recoil and real duels are still best practised in the Practice Range and Deathmatch.
 
-## Struktur kode
+## Code structure
 
-HTML, CSS, dan JavaScript biasa. Tanpa framework, tanpa proses build.
+Plain HTML, CSS and JavaScript. No framework and no build step.
 
 ```
 index.html
-styles/            tampilan menu, hasil, dan HUD
+styles/            menu, results and HUD
 src/
-  core/            hitungan, penyimpanan, mouse
-  audio/           suara yang dibuat lewat kode
-  game/            arena, tembakan, dan renderer WebGL
-    scene/         model 3D, shader, efek, senjata di tangan
-  features/        satu folder per fitur: duel, recoil, training, warmup, ...
-  app/             halaman, HUD, dan alur antar layar
-tests/             tes logika
+  core/            maths, storage, mouse input
+  audio/           sounds generated in code
+  game/            arena, hit tests and the WebGL renderer
+    scene/         3D models, shaders, effects, the gun in hand
+  features/        one folder per feature: duel, recoil, training, warmup, ...
+  app/             pages, HUD and the flow between screens
+tests/             logic tests
 ```
 
-## Tes
+## Tests
 
-Butuh Node.js 22 atau lebih baru:
+Needs Node.js 22 or newer:
 
 ```
 node --test "tests/*.test.js"
 ```
 
-## Catatan
+## Credits
 
-Proyek latihan pribadi, nggak terkait dengan Riot Games. VALORANT adalah merek dagang Riot Games, Inc.
+A personal practice project. It is not endorsed by or affiliated with Riot Games. VALORANT is a trademark of Riot Games, Inc.
 
-Ide latihan stop cepat, pindah target, dan hindari flash terinspirasi dari [ValTrainer](https://github.com/idoraz1/ValTrainer).
+The counter-strafe, spray transfer and flash drills were inspired by [ValTrainer](https://github.com/idoraz1/ValTrainer).

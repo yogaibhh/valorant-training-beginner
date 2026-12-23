@@ -1,5 +1,5 @@
 // Short-lived things: sparks, tracers and bots breaking up when they go down.
-// Positions are in the yard's own coordinates, so strafing does not drag them.
+// Positions are in the yard's own coordinates, so walking does not drag them.
 (function (root) {
   const AT = (root.AT = root.AT || {});
 
@@ -27,11 +27,11 @@
     }
 
     update(range, dt, now) {
-      const shift = range.eyeX;
+      const { eyeX, eyeZ } = range;
       for (const m of range.marks) {
         if (this.seenMarks.has(m)) continue;
         this.seenMarks.add(m);
-        this.burst(m.x + shift, m.y, m.z, m.hit ? [1, 0.25, 0.28] : [0.85, 0.75, 0.58], m.hit ? 5 : 3, 1.6);
+        this.burst(m.x + eyeX, m.y, m.z + eyeZ, m.hit ? [1, 0.25, 0.28] : [0.85, 0.75, 0.58], m.hit ? 5 : 3, 1.6);
       }
       if (now - this.lastHit < 0.15) {
         for (const old of this.bots) {
@@ -40,7 +40,7 @@
           this.burst(old.x, old.y - 0.2, old.z, [1, 0.27, 0.33], 14, 2.6);
         }
       }
-      this.bots = range.bots.map((bot) => ({ bot, x: bot.x + shift, y: AT.world.headY(bot), z: bot.z, feet: bot.feet }));
+      this.bots = range.bots.map((bot) => ({ bot, x: bot.x + eyeX, y: AT.world.headY(bot), z: bot.z + eyeZ, feet: bot.feet }));
       for (const s of this.sparks) {
         s.age += dt;
         s.vy -= 9 * dt;

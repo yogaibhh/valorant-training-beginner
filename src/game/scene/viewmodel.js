@@ -7,7 +7,7 @@
 
   class ViewModel {
     constructor() {
-      Object.assign(this, { kick: 0, side: 0, down: 0, aim: 0, swayX: 0, swayY: 0, bob: 0, walk: 0, id: null, flashAge: 9 });
+      Object.assign(this, { kick: 0, side: 0, down: 0, aim: 0, swayX: 0, swayY: 0, bob: 0, walk: 0, hop: 0, eyeY: 0, id: null, flashAge: 9 });
     }
 
     shot(strength) {
@@ -32,7 +32,11 @@
       this.side *= Math.exp(-dt * 12);
       this.down += ((gun.reloading ? 1 : 0) - this.down) * ease(gun.reloading ? 9 : 11);
       this.aim += ((gun.scoped ? 1 : 0) - this.aim) * ease(22);
-      this.walk += (Math.min(1, Math.abs(range.wish || 0)) - this.walk) * ease(10);
+      const pace = range.eyeY > 0 ? 0 : Math.min(1, Math.hypot(range.wish, range.wishAhead));
+      this.walk += (pace - this.walk) * ease(10);
+      const rise = Math.max(-5, Math.min(5, (range.eyeY - this.eyeY) / Math.max(dt, 0.001)));
+      this.hop += (rise - this.hop) * ease(14);
+      this.eyeY = range.eyeY;
       this.bob += dt * 9.5;
       this.flashAge += dt;
     }
@@ -45,7 +49,7 @@
       const sight = AT.guns.bounds(shape).y1 / 100;
       const mix = (a, b) => a * free + b * this.aim;
       const x = mix(hip[0], 0) + free * (Math.sin(this.bob) * 0.006 * this.walk - this.swayX * 0.004);
-      const y = mix(hip[1], -sight - 0.012) + free * (-Math.abs(Math.cos(this.bob)) * 0.006 * this.walk - this.swayY * 0.004) - 0.07 * this.down + 0.006 * this.kick;
+      const y = mix(hip[1], -sight - 0.012) + free * (-Math.abs(Math.cos(this.bob)) * 0.006 * this.walk - this.swayY * 0.004) - 0.07 * this.down + 0.006 * this.kick - 0.006 * this.hop * free;
       const z = mix(hip[2], 0.26) - 0.05 * this.kick;
       const lift = 0.07 * this.kick * (0.35 + 0.65 * free) - 0.4 * this.down;
       const turn = -0.055 * free + 0.03 * this.side - this.swayX * 0.006 * free;

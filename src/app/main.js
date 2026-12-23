@@ -7,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const { program } = AT;
   const ROUTINE = ["micro", "flick", "hold", "track"];
-  const MOVES = ["counter", "strafe", "peek", "info", "flash"];
+  const MOVES = ["counter", "strafe", "cover", "peek", "info", "jump", "flash"];
   const BRAIN = [
     { id: "position", name: "Positioning", about: "Click where you would stand on a floor plan. Enemy sightlines are worked out from its walls.", start: () => startPosition() },
     { id: "skill", name: "Agent abilities", about: "When to use what on Sage, Brimstone, Killjoy, Phoenix and Sova.", start: () => startQuiz(["skill"], "skill") },

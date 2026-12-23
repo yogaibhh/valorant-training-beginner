@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
+for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
 const { math, Range, world, recoil, duel, warmup, drills, movement, counterStrafe, flash, transfer } = globalThis.AT;
 const DT = 1 / 60;
 
@@ -59,7 +59,7 @@ test("levels move up, down and stay inside 1 to 10", () => {
 
 test("warm-up plan rotates the varied drill and picks one focus", () => {
   assert.equal(warmup.variedDrill({}), "peek");
-  assert.equal(warmup.variedDrill({ peek: [{ at: 9 }], hold: [{ at: 5 }], track: [{ at: 7 }], info: [{ at: 8 }], counter: [{ at: 6 }], flash: [{ at: 6 }] }), "hold");
+  assert.equal(warmup.variedDrill({ peek: [{ at: 9 }], hold: [{ at: 5 }], track: [{ at: 7 }], info: [{ at: 8 }], counter: [{ at: 6 }], flash: [{ at: 6 }], cover: [{ at: 6 }], jump: [{ at: 6 }] }), "hold");
   assert.equal(warmup.plan({}, "phantom").length, 7);
   assert.match(warmup.focus({ strafe: { onMove: 0.5 } }), /Stop first/);
   assert.match(warmup.focus({ duel: { onMove: 0, landed: 0.5, headshots: 0.1, wins: 8 } }), /head height/);
@@ -71,7 +71,7 @@ test("warm-up plan rotates the varied drill and picks one focus", () => {
 test("letting go stops slower than tapping the other way", () => {
   const stop = (wish) => {
     const r = new Range(0.2);
-    const w = new movement.Walker(r);
+    const w = new globalThis.AT.Walker(r);
     r.wish = 1;
     for (let i = 0; i < 60; i++) w.step(1 / 240);
     r.wish = wish;

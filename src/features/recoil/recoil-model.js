@@ -6,6 +6,7 @@
   const { clamp } = AT.math;
   const KNIFE_SPEED = 6.75;  // metres per second
   const SWITCH_CHANCE = 0.1; // per bullet once the straight ones are gone
+  const STANDING = { error: 1, pitch: 1, yaw: 1 };
   const SETTLE = 0.035;      // seconds the view lags behind the gun
 
   const PROTECT = { vandal: 6, phantom: 8, spectre: 5 };
@@ -26,7 +27,7 @@
 
   function kickOf(w) {
     const c = AT.recoilCurves[w.id];
-    return Object.assign({}, c, {
+    return Object.assign({}, c, AT.stances[w.id], {
       climb: Math.max(...c.pitch.filter(([n]) => n <= w.mag).map(([, y]) => y)),
       protect: PROTECT[w.id] || PROTECT_GUESS[w.id] || 4,
       guess: !PROTECT[w.id],
@@ -48,9 +49,16 @@
     return share > last[0] ? k.run : along(k.walk, share);
   }
 
+  // The same for everything the player's feet can do.
+  function stanceSpread(k, walker) {
+    if (walker.air > 0) return k.air;
+    const landing = along(AT.landing, walker.sinceLanding);
+    return landing + (walker.crouched ? along(k.duck, walker.share) : moveSpread(k, walker.share));
+  }
+
   class Gun {
     constructor(weapon, rand) {
-      Object.assign(this, { weapon, rand, ammo: weapon.mag, heat: 0, side: 1, lean: 1, pitch: 0, yaw: 0, next: 0, lastShot: -9, resting: true, reloadAt: null, scoped: false, burst: 0, fired: 0 });
+      Object.assign(this, { weapon, rand, ammo: weapon.mag, heat: 0, side: 1, lean: 1, pitch: 0, yaw: 0, next: 0, lastShot: -9, resting: true, reloadAt: null, scoped: false, burst: 0, fired: 0, crouched: false });
     }
 
     get mode() {
@@ -66,10 +74,15 @@
 
     get spread() {
       const k = this.weapon.kick;
-      const hip = along(k.error, this.heat);
+      const hip = along(k.error, this.heat) * this.calm.error;
       if (!this.scoped) return hip;
       if (k.ads) return Math.max(0, hip * (k.ads.error || 1) + (k.ads.errorAdd || 0));
       return this.mode.first + hip - k.error[0][1];
+    }
+
+    // Crouching makes most guns kick and spread less.
+    get calm() {
+      return this.crouched ? this.weapon.kick.still : STANDING;
     }
 
     get steady() {
@@ -130,8 +143,8 @@
       this.lean += clamp(this.side - this.lean, (-2 * dt) / k.flip, (2 * dt) / k.flip);
       const aimed = this.scoped && k.ads ? k.ads : {};
       const ease = 1 - Math.exp(-dt / SETTLE);
-      this.pitch += (along(k.pitch, this.heat) * (aimed.pitch || 1) - this.pitch) * ease;
-      this.yaw += (along(k.yaw, this.heat) * this.lean * (aimed.yaw || 1) - this.yaw) * ease;
+      this.pitch += (along(k.pitch, this.heat) * (aimed.pitch || 1) * this.calm.pitch - this.pitch) * ease;
+      this.yaw += (along(k.yaw, this.heat) * this.lean * (aimed.yaw || 1) * this.calm.yaw - this.yaw) * ease;
       if (this.reloadAt !== null && now >= this.reloadAt) {
         this.reloadAt = null;
         this.ammo = this.weapon.mag;
@@ -170,5 +183,5 @@
     return row[{ head: 2, body: 3, leg: 4 }[zone]];
   }
 
-  AT.recoil = { WEAPONS, Gun, freePath, damageAt, moveSpread, scatter, along, find: (id) => WEAPONS.find((w) => w.id === id) };
+  AT.recoil = { WEAPONS, Gun, freePath, damageAt, moveSpread, stanceSpread, scatter, along, find: (id) => WEAPONS.find((w) => w.id === id) };
 })(globalThis);

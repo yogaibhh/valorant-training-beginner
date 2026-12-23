@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/range", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/recoil-model", "features/recoil/recoil-drills"]) require(`../src/${f}.js`);
+for (const f of ["core/math", "core/sensitivity", "game/range", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills"]) require(`../src/${f}.js`);
 const { math, Range, world, recoil, recoilDrills: RD } = globalThis.AT;
 const DT = 1 / 60;
 
@@ -102,4 +102,15 @@ test("recoil follows the published curves", () => {
   assert.ok(Math.abs(gun.settleTime - 0.375) < 1e-9);
   gun.heat = 25;
   assert.ok(Math.abs(gun.settleTime - 1.875) < 1e-9);
+});
+
+test("every gun has a stance, crouching calms it and jumping ruins it", () => {
+  for (const w of globalThis.AT.recoil.WEAPONS) {
+    const feet = (o) => globalThis.AT.recoil.stanceSpread(w.kick, Object.assign({ air: 0, sinceLanding: 9, share: 0, crouched: false }, o));
+    assert.equal(feet({}), 0, w.id);
+    assert.equal(feet({ crouched: true }), 0, w.id);
+    assert.ok(feet({ air: 0.5 }) >= 4, w.id);
+    assert.ok(feet({ sinceLanding: 0.05 }) > 0, w.id);
+    assert.ok(w.kick.still.error <= 1 && w.kick.still.pitch <= 1, w.id);
+  }
 });

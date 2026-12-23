@@ -31,7 +31,7 @@
       if (this.done) return null;
       this.shots++;
       if (!this.ran) {
-        this.say("Run sideways first");
+        this.say("Run first");
         return null;
       }
       if (!this.steady) {
@@ -61,7 +61,7 @@
   }
 
   AT.drills.CATALOG.counter = {
-    name: "Counter-strafe", about: "Run with A or D, tap the opposite key to stop, then shoot the body or head at once.",
+    name: "Counter-strafe", about: "Run in any direction, tap the opposite key to stop, then shoot the body or head at once.",
     create: (range, rand) => new StopDrill(range, rand, 45), better: 1,
     value: (s) => s.hits, format: (v) => `${v} clean stops`,
     facts: (s) => [["Stop to shot", AT.drills.ms(s.stop)], ["Too early", String(s.early)], ["Too late", String(s.late)]],

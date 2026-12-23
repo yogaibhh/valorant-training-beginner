@@ -42,7 +42,7 @@
     const weapon = recoil.find(gun);
     return {
       title: `Duel ${weapon.name}`, gun, sens: store.data.sens,
-      text: "The bot shoots back. Swing out with A or D, stop, shoot, hide again. R reloads.",
+      text: "The bot shoots back. Move with WASD, stop, shoot, hide again. C crouches, Space jumps, R reloads.",
       create: (range) => new duel.DuelDrill(range, Math.random, weapon, store.data.duelLevel),
       onDone: (drill) => {
         const summary = drill.summary();

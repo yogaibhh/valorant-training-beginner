@@ -1,5 +1,6 @@
 // The shooting range: camera, bots, cover and hit tests. No drawing here.
-// Units are metres, eye at the origin, x right, y up, z forward.
+// Units are metres, x right, y up, z forward. The player stays at x 0, z 0 and
+// everything else moves; only the eye goes up and down, by eyeY.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { RAD, clamp } = AT.math;
@@ -8,6 +9,7 @@
   const HEAD_R = 0.13;
   const STAND = 1.6;
   const CROUCH = 1.15;
+  const ARENA = 23.5; // metres from the middle of the yard to its wall
 
   class Range {
     constructor(sens) {
@@ -21,11 +23,17 @@
       this.kickPitch = 0;
       this.zoom = 1;
       this.scopedSens = 1;
-      this.eyeX = 0;   // how far the player has strafed
+      this.eyeX = 0;   // how far the player has walked from the start
+      this.eyeZ = 0;
+      this.eyeY = 0;   // above or below standing height
+      this.goal = null; // a marker on the ground: { x, z }
       this.orb = null; // a flash in the air: { x, y, z }
       this.blind = 0;  // 1 when flashed, fades to 0
       this.hurt = 0;   // 1 right after being hit, fades to 0
-      this.wish = 0;   // -1 while holding A, 1 while holding D
+      this.wish = 0;      // -1 while holding A, 1 while holding D
+      this.wishAhead = 0; // -1 while holding S, 1 while holding W
+      this.wantDuck = false;
+      this.wantJump = false;
     }
 
     look(dx, dy) {
@@ -34,17 +42,20 @@
       this.pitch = clamp(this.pitch - dy * k, -89, 89);
     }
 
-    // The player stays at the origin, so walking moves everything else.
-    strafe(dx) {
+    move(dx, dz) {
       this.eyeX += dx;
-      this.bots.forEach((b) => (b.x -= dx));
-      this.walls.forEach((w) => (w.x -= dx));
-      this.marks.forEach((m) => (m.x -= dx));
+      this.eyeZ += dz;
+      for (const things of [this.bots, this.walls, this.marks, this.goal ? [this.goal] : []]) {
+        for (const t of things) {
+          t.x -= dx;
+          t.z -= dz;
+        }
+      }
     }
 
     // Is the bot's head visible from here, wherever the crosshair is?
     canSee(bot) {
-      return !this._behindWall({ x: bot.x, y: headY(bot), z: bot.z }, bot);
+      return !this._behindWall({ x: bot.x, y: headY(bot) - this.eyeY, z: bot.z }, bot);
     }
 
     get viewYaw() {
@@ -62,22 +73,21 @@
       const d = this.forward(yaw, pitch);
       let zone = null;
       let struck = null;
-      let distance = 23.5; // arena wall
+      let distance = this._toArena(d);
       for (const w of this.walls) {
-        if (d.z <= 0) continue;
-        const t = w.z / d.z;
-        if (t < distance && Math.abs(d.x * t - w.x) < w.half && d.y * t < w.top) distance = t;
+        const t = this._toWall(d, w);
+        if (t !== null && t < distance) distance = t;
       }
-      if (d.y < 0) distance = Math.min(distance, FLOOR / d.y);
+      if (d.y < 0) distance = Math.min(distance, (FLOOR - this.eyeY) / d.y);
       for (const bot of this.bots) {
         const hit = this._zone(d, bot);
-        const far = Math.hypot(bot.x, bot.z);
+        const far = toBot(d, bot);
         if (!hit || far > distance) continue;
         zone = hit;
         struck = bot;
-        distance = far / Math.hypot(d.x, d.z);
+        distance = far;
       }
-      return { zone, bot: struck, yaw, pitch, point: { x: d.x * distance, y: d.y * distance, z: d.z * distance } };
+      return { zone, bot: struck, yaw, pitch, point: { x: d.x * distance, y: d.y * distance + this.eyeY, z: d.z * distance } };
     }
 
     forward(yaw, pitch) {
@@ -96,7 +106,7 @@
 
     // "head", "body", "leg" or null for a ray, ignoring walls.
     _zone(d, bot) {
-      if (angleTo(d, bot) < headRadius(bot)) return "head";
+      if (this._angleTo(d, bot) < headRadius(bot)) return "head";
       const h = Math.hypot(bot.x, bot.z);
       const ux = bot.x / h;
       const uz = bot.z / h;
@@ -104,31 +114,46 @@
       if (facing <= 0) return null;
       const t = h / facing;
       const side = d.x * t * uz - d.z * t * ux;
-      const y = d.y * t;
+      const y = d.y * t + this.eyeY;
       if (Math.abs(side) > 0.22 || y < bot.feet || y > headY(bot)) return null;
       return y < bot.feet + bot.height * 0.48 ? "leg" : "body";
     }
 
     // Degrees between the crosshair and the middle of the head.
     headAngle(bot) {
-      return angleTo(this.forward(), bot);
+      return this._angleTo(this.forward(), bot);
     }
 
     _behindWall(d, bot) {
+      const far = toBot(d, bot);
       return this.walls.some((w) => {
-        if (d.z <= 0 || bot.z < w.z) return false;
-        const t = w.z / d.z;
-        return Math.abs(d.x * t - w.x) < w.half && d.y * t < w.top;
+        const t = this._toWall(d, w);
+        return t !== null && t < far;
       });
+    }
+
+    // Distance along a ray to a wall panel, or null if it goes past.
+    _toWall(d, w) {
+      const t = w.z / d.z;
+      return t > 0 && Math.abs(d.x * t - w.x) < w.half && this.eyeY + d.y * t < w.top ? t : null;
+    }
+
+    // Distance to the round outer wall, from wherever the player stands.
+    _toArena(d) {
+      const flat = d.x * d.x + d.z * d.z;
+      const along = d.x * this.eyeX + d.z * this.eyeZ;
+      const room = ARENA * ARENA - this.eyeX ** 2 - this.eyeZ ** 2;
+      return (Math.sqrt(along * along + flat * room) - along) / flat;
+    }
+
+    _angleTo(d, bot) {
+      const y = headY(bot) - this.eyeY;
+      const cos = (d.x * bot.x + d.y * y + d.z * bot.z) / Math.hypot(bot.x, y, bot.z);
+      return Math.acos(clamp(cos, -1, 1)) / RAD;
     }
   }
 
-  function angleTo(d, bot) {
-    const y = headY(bot);
-    const cos = (d.x * bot.x + d.y * y + d.z * bot.z) / Math.hypot(bot.x, y, bot.z);
-    return Math.acos(clamp(cos, -1, 1)) / RAD;
-  }
-
+  const toBot = (d, bot) => Math.hypot(bot.x, bot.z) / Math.hypot(d.x, d.z);
   const headY = (bot) => bot.feet + bot.height;
   const headRadius = (bot) => Math.asin(HEAD_R / Math.hypot(bot.x, headY(bot), bot.z)) / RAD;
 

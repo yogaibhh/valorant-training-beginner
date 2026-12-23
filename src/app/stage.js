@@ -82,26 +82,45 @@
     } else AT.sound.hit(kind);
   }
 
-  // A and D strafe, 1 to 3 answer the info drill.
+  // W, A, S and D move, Space jumps, C or Ctrl crouches, 1 to 3 answer.
   const held = new Set();
-  let walking = false; // Shift
-  const SIDE = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 };
+  const MOVES = {
+    KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
+    KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
+  };
+  const DUCK = ["KeyC", "ControlLeft", "ControlRight"];
+  const WALK = ["ShiftLeft", "ShiftRight"];
+  const WALK_SPEED = 0.55;
+
   function onKey(event, down) {
     if (!job || job.slide) return;
-    if (event.key === "Shift") walking = down;
-    else if (event.code === "KeyR" && down && !job.paused && job.drill && job.drill.reload) job.drill.reload(job.clock);
-    else if (SIDE[event.code]) {
-      event.preventDefault();
-      if (down) held.add(event.code);
-      else held.delete(event.code);
-    } else if (down && !event.repeat && !job.paused && job.drill && job.drill.answer && /^(Digit|Numpad)[1-3]$/.test(event.code)) {
-      job.drill.answer(Number(event.code.slice(-1)));
+    const { code } = event;
+    if (!job.paused && (event.ctrlKey || code === "Space" || MOVES[code])) event.preventDefault();
+    if (MOVES[code] || DUCK.includes(code) || WALK.includes(code)) {
+      if (down) held.add(code);
+      else held.delete(code);
+      return;
     }
+    if (!down || event.repeat || job.paused || !job.drill) return;
+    if (code === "Space") job.range.wantJump = true;
+    else if (code === "KeyR" && job.drill.reload) job.drill.reload(job.clock);
+    else if (job.drill.answer && /^(Digit|Numpad)[1-3]$/.test(code)) job.drill.answer(Number(code.slice(-1)));
   }
-  const side = () => Math.sign([...held].reduce((s, code) => s + SIDE[code], 0));
+
+  function steer(range) {
+    const sum = (axis) => Math.sign([...held].reduce((s, code) => s + (MOVES[code] ? MOVES[code][axis] : 0), 0));
+    const side = sum(0), ahead = sum(1);
+    const pace = (WALK.some((code) => held.has(code)) ? WALK_SPEED : 1) / Math.max(1, Math.hypot(side, ahead));
+    range.wish = side * pace;
+    range.wishAhead = ahead * pace;
+    range.wantDuck = DUCK.some((code) => held.has(code));
+  }
+
   document.addEventListener("keydown", (e) => onKey(e, true));
   document.addEventListener("keyup", (e) => onKey(e, false));
-  window.addEventListener("blur", () => { held.clear(); walking = false; });
+  window.addEventListener("blur", () => held.clear());
+  // Ctrl+W closes a tab and pages cannot stop that, so make the browser ask first.
+  window.addEventListener("beforeunload", (e) => job && !job.paused && e.preventDefault());
 
   // Each set: { title, text, sens, create(range) -> drill, onDone(drill) }
   function run(sets, onEnd) {
@@ -117,6 +136,7 @@
   function openStage() {
     $("stage").hidden = false;
     document.body.dataset.stage = "on";
+    document.activeElement.blur(); // or Space would press the button behind the game
     hud.clear();
   }
 
@@ -215,7 +235,7 @@
       return;
     }
     job.clock += dt;
-    job.range.wish = side() * (walking ? 0.55 : 1);
+    steer(job.range);
     const before = job.range.bots.slice();
     const fired = job.drill.update(dt, job.clock);
     if (job.drill.press) gunFeedback(fired, before);

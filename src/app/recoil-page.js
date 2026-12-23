@@ -49,7 +49,7 @@
       AT.guns.icon(w.id), h("h2", null, w.name), h("p", null, HOW[drills.isSpray(w) ? "spray" : w.category] || HOW.tap),
       h("dl", null, ...[["Head damage", near[2] * w.pellets], ["Body damage", near[3] * w.pellets], ["Magazine", w.mag], ["Per second", one(w.rate)], ["Reload", `${one(w.reload)} s`]]
         .flatMap(([k, v]) => [h("dt", null, k), h("dd", null, String(v))])),
-      pull ? h("p", { class: "muted" }, `To hold the full recoil, ${pull}.`) : null);
+      pull ? h("p", { class: "muted" }, `To hold the full recoil, ${pull}.`) : "");
   }
 
   function open() {

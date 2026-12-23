@@ -95,12 +95,14 @@
       const sy = Math.sin(yaw * RAD), cy = Math.cos(yaw * RAD), sp = Math.sin(pitch * RAD), cp = Math.cos(pitch * RAD);
       axes = { right: [cy, 0, -sy], up: [-sy * sp, cp, -cy * sp], ahead: [sy * cp, sp, cy * cp] };
     }
-    function viewMatrix(span, near, far) {
+    // eyeY lifts the camera when the player jumps and lowers it when they crouch.
+    function viewMatrix(span, near, far, eyeY = 0) {
       const { right, up, ahead } = axes;
       const sx = 1 / span, sy = (1 / span) * (W / H), a = (far + near) / (far - near), b = (-2 * far * near) / (far - near);
       const m = new Float32Array(16);
       for (let c = 0; c < 3; c++) m.set([right[c] * sx, up[c] * sy, ahead[c] * a, ahead[c]], c * 4);
-      m[14] = b;
+      for (let r = 0; r < 4; r++) m[12 + r] = -eyeY * m[4 + r];
+      m[14] += b;
       return m;
     }
 
@@ -133,25 +135,27 @@
       }
     }
 
-    function stride(bot, shift, dt) {
-      const w = walks.get(bot) || { x: bot.x + shift, swing: 0, reach: 0 };
-      const moved = Math.abs(bot.x + shift - w.x);
+    function stride(bot, range, dt) {
+      const x = bot.x + range.eyeX, z = bot.z + range.eyeZ;
+      const w = walks.get(bot) || { x, z, swing: 0, reach: 0 };
+      const moved = Math.hypot(x - w.x, z - w.z);
       w.swing += moved * 4.4;
       w.reach += (Math.min(1, moved / Math.max(dt, 0.001) / 2.5) * 0.6 - w.reach) * Math.min(1, dt * 14);
-      w.x = bot.x + shift;
+      w.x = x;
+      w.z = z;
       walks.set(bot, w);
       return w;
     }
 
     function solids(range, dt) {
-      put(mesh.yard, at(-range.eyeX, 0, 0));
+      put(mesh.yard, at(-range.eyeX, 0, -range.eyeZ));
       for (const w of range.walls) {
         const tall = w.top - FLOOR;
         if (w.board) put(mesh.board, at(w.x, FLOOR + tall / 2, w.z + 0.06, w.half * 2, tall, 0.1));
         else {
           put(mesh.barrier, at(w.x, FLOOR, w.z, w.half * 2, tall, 1));
           put(mesh.trim, at(w.x, w.top - 0.02, w.z + 0.03, w.half * 2, 0.04, 0.09));
-          put(mesh.trim, at(w.x, 0, w.z + 0.03, w.half * 2, 0.012, 0.075));
+          if (w.top > 0) put(mesh.trim, at(w.x, 0, w.z + 0.03, w.half * 2, 0.012, 0.075));
           for (const s of [-1, 1]) put(mesh.trim, at(w.x + s * (w.half - 0.015), FLOOR + tall / 2, w.z + 0.03, 0.03, tall, 0.075));
         }
       }
@@ -161,7 +165,7 @@
           const tall = b.feet - FLOOR;
           put(mesh.crate, frame(r.map((v) => v * 0.9), [0, tall, 0], o.map((v) => v * 0.7), [b.x, FLOOR + tall / 2, b.z]));
         }
-        putBot(b.x, headY(b), b.z, b.feet, dt === null ? walks.get(b) || { swing: 0, reach: 0 } : stride(b, range.eyeX, dt));
+        putBot(b.x, headY(b), b.z, b.feet, dt === null ? walks.get(b) || { swing: 0, reach: 0 } : stride(b, range, dt));
       }
     }
 
@@ -193,7 +197,7 @@
       gl.uniform1i(scene.u.uShadow, 0);
       gl.uniform3fv(scene.u.uSunDir, SUN);
       gl.uniformMatrix4fv(scene.u.uSun, false, sunView);
-      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, 0.05, 160));
+      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, 0.05, 160, range.eyeY));
       gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
       gl.uniform1f(scene.u.uLit, 1);
       tint([1, 1, 1], 0);
@@ -210,19 +214,37 @@
       gl.disable(gl.CULL_FACE);
     }
 
+    // The spot to reach: glowing edges on the ground, and a beam that
+    // shows through walls until you are nearly there.
+    function marker({ x, z }) {
+      const size = 0.55, line = 0.05;
+      tint([0.37, 0.89, 0.78], 1);
+      for (const s of [-1, 1]) {
+        put(mesh.glow, at(x + s * size, FLOOR + 0.01, z, line, 0.02, size * 2 + line));
+        put(mesh.glow, at(x, FLOOR + 0.01, z + s * size, size * 2 + line, 0.02, line));
+      }
+      if (Math.hypot(x, z) > 1.3) {
+        gl.disable(gl.DEPTH_TEST);
+        put(mesh.glow, at(x, 0.9, z, 0.05, 5, 0.05));
+        gl.enable(gl.DEPTH_TEST);
+      }
+      tint([1, 1, 1], 0);
+    }
+
     function details(range) {
-      const shift = range.eyeX;
+      const { eyeX, eyeY, eyeZ } = range;
+      if (range.goal) marker(range.goal);
       for (const m of range.marks) {
-        const d = Math.hypot(m.x, m.y, m.z), o = [-m.x / d, -m.y / d, -m.z / d];
+        const y = m.y - eyeY, d = Math.hypot(m.x, y, m.z), o = [-m.x / d, -y / d, -m.z / d];
         const r = unit([o[2], 0, -o[0]]), u = cross(o, r), size = (m.hit ? 0.022 : 0.032) * Math.max(1, d / 14);
         put(m.hit ? mesh.hit : mesh.hole, frame(r.map((v) => v * size), u.map((v) => v * size), o, [m.x + o[0] * 0.03, m.y + o[1] * 0.03, m.z + o[2] * 0.03]));
       }
       for (const s of effects.sparks) {
         tint(s.colour, 1);
-        put(mesh.glow, at(s.x - shift, s.y, s.z, s.size * (1 - s.age / s.life)));
+        put(mesh.glow, at(s.x - eyeX, s.y, s.z - eyeZ, s.size * (1 - s.age / s.life)));
       }
       for (const t of effects.tracers) {
-        const from = [t.from[0] - shift, t.from[1], t.from[2]], to = [t.to[0] - shift, t.to[1], t.to[2]];
+        const near = (v) => [v[0] - eyeX, v[1], v[2] - eyeZ], from = near(t.from), to = near(t.to);
         const a = Math.min(1, t.age / 0.06), b = Math.min(1, a + 0.3);
         const p = (k) => from.map((v, i) => v + (to[i] - v) * k);
         const [p0, p1] = [p(a), p(b)], along = p1.map((v, i) => v - p0[i]);
@@ -236,7 +258,7 @@
         const k = f.age / 0.28;
         tint([1, 0.35, 0.4], 0.55 + 0.45 * k);
         fade(1 - k);
-        putBot(f.x - shift, f.y - 0.5 * k, f.z, Math.max(FLOOR, f.feet - 0.5 * k), { swing: 0, reach: 0 });
+        putBot(f.x - eyeX, f.y - 0.5 * k, f.z - eyeZ, Math.max(FLOOR, f.feet - 0.5 * k), { swing: 0, reach: 0 });
       }
       fade(1);
       if (range.orb) {
@@ -327,13 +349,16 @@
       const from = [0, 1, 2].map((i) => right[i] * 0.16 - up[i] * 0.12 + ahead[i] * 1.1);
       const mark = range.marks[range.marks.length - 1] || range.trace(0, 0).point;
       const to = mark ? [mark.x, mark.y, mark.z] : ahead.map((v) => v * 23);
-      from[0] += range.eyeX;
-      to[0] += range.eyeX;
+      from[1] += range.eyeY;
+      for (const p of [from, to]) {
+        p[0] += range.eyeX;
+        p[2] += range.eyeZ;
+      }
       effects.tracer(from, to);
     }
 
     // Menu backdrop: the empty yard with your main gun turning in front.
-    const still = { bots: [], walls: [], marks: [], eyeX: 0 };
+    const still = { bots: [], walls: [], marks: [], eyeX: 0, eyeY: 0, eyeZ: 0 };
     function lobby(id, time) {
       look(8 + 5 * Math.sin(time * 0.09), 5);
       begin(still, 0, 0.95);

@@ -4,8 +4,7 @@
   const AT = (root.AT = root.AT || {});
   const { between, median, clamp } = AT.math;
   const { makeBot } = AT.world;
-  const { Gun, damageAt, moveSpread } = AT.recoil;
-  const { Walker } = AT.movement;
+  const { Gun, damageAt, stanceSpread } = AT.recoil;
 
   const ROUNDS = 12;
   const HEALTH = 150;
@@ -24,7 +23,7 @@
       this.reaction = ramp(level, 1.15, 0.4);
       this.aim = ramp(level, 0.26, 0.6);
       this.headChance = ramp(level, 0.03, 0.16);
-      this.walker = new Walker(range);
+      this.walker = new AT.Walker(range);
       this.walker.top = weapon.kick.speed;
       this.walker.steadyBelow = weapon.kick.steadyBelow;
       this._startRound(0);
@@ -46,6 +45,7 @@
       range.marks = [];
       this.far = { x, z: z - 0.6, half: FAR_HALF, top: 1.2 };
       range.walls = [Object.assign({ x: 0 }, HOME), this.far];
+      this.walker.area = { side: 5, back: 2.5, ahead: Math.min(6, this.far.z - 2) };
       this.bot = Object.assign(makeBot(0, z), { x, z });
       this.mind = { off: 0, side: 1, out: false, outAt: now + between(rand, 0.6, 1.8), backAt: 0, seen: 0, nextShot: 0, burst: 0 };
       range.bots = [this.bot];
@@ -62,7 +62,7 @@
     }
 
     spread() {
-      return moveSpread(this.weapon.kick, this.walker.share);
+      return stanceSpread(this.weapon.kick, this.walker);
     }
 
     pull(now) {
@@ -112,6 +112,7 @@
         return;
       }
       this.walker.step(dt);
+      this.gun.crouched = this.walker.crouched;
       if (this.gun.ammo === 0) this.gun.reload(now);
       this._think(dt, now);
       if (this.pauseUntil === null && now - this.startedAt > ROUND_LIMIT) this._endRound(false, "Too slow, time ran out", now);
@@ -182,7 +183,7 @@
   const format = (v) => `Level ${Math.floor(v / 100)}, ${v % 100} wins`;
 
   function advice(s) {
-    if (s.onMove > 0.3) return "Many of your shots went off while you were still moving. Let go of A or D, then click.";
+    if (s.onMove > 0.3) return "Many of your shots went off while you were still moving. Let go of the movement keys, then click.";
     if (s.landed < 0.25) return "Many shots missed. Fire 1 to 3 bullets, let the crosshair settle, then repeat.";
     if (s.headshots < 0.25) return "Most of your hits were body shots. Put the crosshair at head height before you leave the wall.";
     if (s.wins <= 6) return "Your aim lands. Now spend less time in the open: short burst, hide, swing again.";
