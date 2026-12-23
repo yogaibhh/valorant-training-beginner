@@ -29,6 +29,7 @@
     return setOn(`${NAMES[mode]} Dermaga`, TEXT[mode], mode, levelOf(mode), (drill) => {
       const s = drill.summary();
       store.addResult(mode, site.value(s));
+      store.addSession(AT.progress.record(s, Date.now()));
       saveLevel(mode, site.nextLevel(s.level, s.wins));
       onResult(s);
     });
@@ -42,6 +43,7 @@
     return setOn("Two rounds on Dermaga", text, modes, level, (drill) => {
       const summary = drill.summary(), before = AT.drillSets.past("maprounds");
       store.addResult("maprounds", summary.wins);
+      store.addSession(AT.progress.record(summary, Date.now()));
       saveLevel("warmup", AT.fight.nextLevel(level, summary.wins, modes.length, 0));
       onResult({ kind: "map", id: "map", name: "Rounds on the map", summary, value: summary.wins, before, better: 1, format: (v) => `${v} of ${modes.length} won` });
     });

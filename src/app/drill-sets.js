@@ -49,6 +49,7 @@
         const value = duel.value(summary);
         const before = past("duel");
         store.addResult("duel", value);
+        store.addSession(AT.progress.record(summary, Date.now()));
         store.save({ duelLevel: duel.nextLevel(summary.level, summary.wins) });
         onResult({ kind: "duel", id: "duel", name: "Duel", summary, value, before, better: 1, format: duel.format });
       },

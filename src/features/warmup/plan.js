@@ -5,19 +5,26 @@
   const VARIED = ["peek", "counter", "flash", "hold", "track", "info", "cover", "jump"];
 
   // The varied slot goes to whichever drill was left alone the longest.
-  function variedDrill(history) {
+  function variedDrill(history, ids = VARIED) {
     const lastPlayed = (id) => ((history[id] || []).slice(-1)[0] || { at: 0 }).at;
-    return VARIED.reduce((a, b) => (lastPlayed(b) < lastPlayed(a) ? b : a));
+    return ids.reduce((a, b) => (lastPlayed(b) < lastPlayed(a) ? b : a));
+  }
+
+  // Two slots follow you: the week's weak spots first, then the usual drills.
+  function chosenDrills(history, weak) {
+    const picked = weak.slice(0, 2).map((w) => ({ kind: "drill", id: variedDrill(history, w.drills), picked: true }));
+    if (picked.length === 2) return picked;
+    const strafe = { kind: "drill", id: "strafe" };
+    return [strafe, picked[0] || { kind: "drill", id: variedDrill(history) }];
   }
 
   // Two rounds on the map: attack or defend on alternate days, then always a retake.
   const mapRounds = (date) => [Math.floor(date.getTime() / 864e5) % 2 ? "defend" : "attack", "retake"];
 
-  const plan = (history, gun, date = new Date()) => [
+  const plan = (history, gun, date = new Date(), weak = []) => [
     { kind: "drill", id: "micro" },
     { kind: "drill", id: "flick" },
-    { kind: "drill", id: "strafe" },
-    { kind: "drill", id: variedDrill(history) },
+    ...chosenDrills(history, weak),
     { kind: "gun", id: gun },
     { kind: "gun", id: gun === "ghost" ? "sheriff" : "ghost" },
     { kind: "duel", id: gun },

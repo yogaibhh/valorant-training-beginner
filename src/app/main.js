@@ -50,6 +50,7 @@
     renderDuel();
     AT.mapPage.render();
     AT.deathmatchPage.render();
+    AT.progressPage.render();
     renderProgram();
   }
 
@@ -89,7 +90,7 @@
     $("week").textContent = `${program.activeDays(store.data.program, today)}/7 active days`;
     const warm = program.STEPS.find((s) => s.id === "warmup");
     $("play").textContent = done.includes("warmup") ? "Again" : "Start";
-    $("play-about").textContent = `${warm.minutes} minutes before you queue: ${warmupPage.contents()}.`;
+    $("play-about").textContent = `${warm.minutes} minutes before you queue: ${warmupPage.contents()}`;
     $("program").replaceChildren(...program.STEPS.map((s) => {
       const isDone = done.includes(s.id);
       const about = s.about || (s.id === "warmup" ? "Seven short drills, then two rounds on the map." : `Focus: ${focusToday(today)}`);
@@ -267,6 +268,7 @@
   AT.recoilPage.connect({ goHome });
   AT.mapPage.connect({ goHome });
   AT.deathmatchPage.connect({ goHome });
+  AT.progressPage.connect({ goHome, startDrills });
   warmupPage.connect({ goHome, tick });
   goHome();
 })(globalThis);

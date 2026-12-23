@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/menu.css">
 <link rel="stylesheet" href="styles/results.css">
+<link rel="stylesheet" href="styles/progress.css">
 <link rel="stylesheet" href="styles/map.css">
 <link rel="stylesheet" href="styles/hud.css">
 </head>
@@ -26,6 +27,7 @@
       <button data-tab="drills">Drills</button>
       <button data-tab="guns" id="guns">Guns</button>
       <button data-tab="brain">Game sense</button>
+      <button data-tab="progress">Progress</button>
       <button data-tab="settings">Settings</button>
     </div>
     <span id="week" class="week"></span>
@@ -135,6 +137,25 @@
       <h1>Game sense</h1>
       <p class="lead">No aiming here. You practise what happens before the duel: where to stand, when to use abilities and when to back off.</p>
       <ul id="brain" class="drills wide"></ul>
+    </section>
+
+    <section id="tab-progress" class="tab" hidden>
+      <h1>Progress</h1>
+      <div id="weak" class="weak"></div>
+      <div id="trends" class="trends"></div>
+      <div id="numbers"></div>
+      <div class="strip backup">
+        <div>
+          <h2>Backup</h2>
+          <p>Scores live in this browser only, and are lost if you clear its data. Save them to a file now and then. The same file moves them to another browser or address.</p>
+          <p id="backup-note" role="status"></p>
+        </div>
+        <div class="backup-buttons">
+          <button id="save-backup" class="quiet">Save to file</button>
+          <button id="load-backup" class="quiet">Load a file</button>
+          <input id="backup-file" type="file" accept=".json,application/json" aria-label="Backup file" hidden>
+        </div>
+      </div>
     </section>
 
     <section id="tab-settings" class="tab" hidden>
@@ -256,6 +277,8 @@
 <script src="src/features/deathmatch/rival.js"></script>
 <script src="src/features/deathmatch/deathmatch.js"></script>
 <script src="src/features/maps/plan.js"></script>
+<script src="src/features/progress/progress.js"></script>
+<script src="src/features/progress/backup.js"></script>
 <script src="src/features/warmup/plan.js"></script>
 <script src="src/features/program/program.js"></script>
 <script src="src/app/charts.js"></script>
@@ -272,6 +295,7 @@
 <script src="src/app/warmup-page.js"></script>
 <script src="src/app/map-page.js"></script>
 <script src="src/app/deathmatch-page.js"></script>
+<script src="src/app/progress-page.js"></script>
 <script src="src/app/main.js"></script>
 </body>
 </html>

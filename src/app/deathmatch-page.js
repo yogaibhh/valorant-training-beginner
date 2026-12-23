@@ -25,6 +25,7 @@
       onDone: (drill) => {
         result = drill.summary();
         store.addResult("deathmatch", result.kills);
+        store.addSession(AT.progress.record(result, Date.now()));
         save({ level: deathmatch.levelAfter(result) });
       },
     }], () => show(result));

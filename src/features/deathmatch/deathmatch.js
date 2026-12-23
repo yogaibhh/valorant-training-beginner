@@ -344,7 +344,7 @@
       const share = (n, of) => (of ? n / of : 0);
       return {
         kind: "deathmatch", level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
-        landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed), onMove: share(this.running, this.triggers),
+        shots: this.triggers, landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed), onMove: share(this.running, this.triggers),
         used: this.used, best: this.best, minutes: this.time / 60, falls: this.falls, behind: share(this.falls.filter((f) => f.behind).length, this.falls.length), why: this.falls.filter((f) => f.why).map((f) => f.why),
         guns: Object.entries(this.byGun).sort((a, b) => b[1] - a[1]), board: this.board.map(({ name, kills, deaths, you }) => ({ name, kills, deaths, you: Boolean(you) })),
       };

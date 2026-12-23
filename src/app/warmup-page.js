@@ -18,10 +18,15 @@
     });
   }
 
+  const today = () => {
+    const now = new Date();
+    return warmup.plan(store.data.history, store.data.mainGun, now, AT.progress.weakSpots(store.data.sessions, now));
+  };
+
   function start() {
     const results = [];
     const push = (r) => results.push(r);
-    const sets = warmup.plan(store.data.history, store.data.mainGun).map((step) =>
+    const sets = today().map((step) =>
       step.kind === "drill" ? drillSets.drillSet(step.id, push)
         : step.kind === "gun" ? recoilPage.gunSet(step.id, push)
           : step.kind === "map" ? AT.mapPage.roundsSet(step.id, push) : drillSets.duelSet(step.id, push));
@@ -65,7 +70,9 @@
 
   // What the warm-up holds today, for the home screen.
   function contents() {
-    return warmup.plan(store.data.history, store.data.mainGun).map((s) => NAME[s.kind](s.id)).join(", ");
+    const steps = today(), picked = steps.filter((s) => s.picked).map((s) => NAME[s.kind](s.id));
+    const all = `${steps.map((s) => NAME[s.kind](s.id)).join(", ")}.`;
+    return picked.length ? `${all} ${picked.join(" and ")} ${picked.length > 1 ? "are" : "is"} there for your weak spots.` : all;
   }
 
   AT.warmupPage = { start, startDuel, contents, connect: (handlers) => (app = handlers) };

@@ -1,4 +1,4 @@
-// SVG charts: score per sensitivity, and progress sparklines.
+// SVG charts: score per sensitivity, a number per day, and small sparklines.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const NS = "http://www.w3.org/2000/svg";
@@ -15,6 +15,52 @@
   function niceStep(rough) {
     const base = 10 ** Math.floor(Math.log10(Math.max(rough, 0.01)));
     return base * [1, 2, 5, 10].find((m) => m * base >= rough * 0.999);
+  }
+
+  // Dots you can hover or tab to, each with its own tooltip. marks: { x, y, strong, text }
+  function addMarks(svg, host, W, H, marks) {
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    tip.hidden = true;
+    const hide = () => (tip.hidden = true);
+    for (const m of marks) {
+      const mark = el("g", { tabindex: 0, class: "mark", role: "img", "aria-label": `${m.strong}${m.text}` });
+      mark.append(el("circle", { cx: m.x, cy: m.y, r: m.reach || 20, fill: "transparent" }));
+      mark.append(el("circle", { cx: m.x, cy: m.y, r: 5.5, class: "dot" }));
+      const show = () => {
+        const strong = document.createElement("strong");
+        strong.textContent = m.strong;
+        tip.replaceChildren(strong, document.createTextNode(m.text));
+        tip.hidden = false;
+        tip.style.left = `${(m.x / W) * 100}%`;
+        tip.style.top = `${(m.y / H) * 100}%`;
+      };
+      mark.addEventListener("pointerenter", show);
+      mark.addEventListener("focus", show);
+      mark.addEventListener("pointerleave", hide);
+      mark.addEventListener("blur", hide);
+      svg.append(mark);
+    }
+    host.replaceChildren(svg, tip);
+  }
+
+  // One value per day you played. points: [{ at, value }], oldest first.
+  function trendChart(host, { name, points, format, days, now, date }) {
+    const W = 560, H = 190, L = 58, R = 16, T = 14, B = 30, DAY = 864e5;
+    const values = points.map((p) => p.value), low = Math.min(...values), high = Math.max(...values);
+    const step = niceStep(Math.max(high - low, Math.abs(high) * 0.1, 0.02) / 2);
+    const lo = Math.max(0, Math.floor(low / step) * step), hi = Math.max(lo + step, Math.ceil(high / step - 1e-9) * step);
+    const end = new Date(now).setHours(0, 0, 0, 0), from = end - (days - 1) * DAY;
+    const x = (at) => L + (Math.max(0, at - from) / (end - from)) * (W - L - R);
+    const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "group", "aria-label": `${name} per day, last ${days} days` });
+    for (let v = lo; v <= hi + step / 2; v += step) {
+      svg.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }));
+      svg.append(el("text", { x: L - 10, y: y(v) + 4, class: "tick", "text-anchor": "end" }, format(v)));
+    }
+    svg.append(el("text", { x: L, y: H - 6, class: "tick" }, date(from)), el("text", { x: W - R, y: H - 6, class: "tick", "text-anchor": "end" }, "Today"));
+    svg.append(el("path", { class: "curve", d: points.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${y(p.value).toFixed(1)}`).join("") }));
+    addMarks(svg, host, W, H, points.map((p) => ({ x: x(p.at), y: y(p.value), reach: 9, strong: format(p.value), text: ` on ${date(p.at)}` })));
   }
 
   function scoreChart(host, result) {
@@ -47,28 +93,7 @@
     svg.append(el("path", { class: "curve",
       d: samples.map((s, i) => `${i ? "L" : "M"}${x(s).toFixed(1)} ${y(result.curve(s)).toFixed(1)}`).join("") }));
 
-    const tip = document.createElement("div");
-    tip.className = "tip";
-    tip.hidden = true;
-    pts.forEach((p) => {
-      const mark = el("g", { tabindex: 0, class: "mark", "aria-label": `Sens ${p.sens.toFixed(3)}, score ${number(p.score, 2)}` });
-      mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 20, fill: "transparent" }));
-      mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 5.5, class: "dot" }));
-      const show = () => {
-        const strong = document.createElement("strong");
-        strong.textContent = `${number(p.score, 2)} score`;
-        tip.replaceChildren(strong, document.createTextNode(` at ${p.sens.toFixed(3)}, ${p.count} targets`));
-        tip.hidden = false;
-        tip.style.left = `${(x(p.sens) / W) * 100}%`;
-        tip.style.top = `${(y(p.score) / H) * 100}%`;
-      };
-      mark.addEventListener("pointerenter", show);
-      mark.addEventListener("focus", show);
-      mark.addEventListener("pointerleave", () => (tip.hidden = true));
-      mark.addEventListener("blur", () => (tip.hidden = true));
-      svg.append(mark);
-    });
-    host.replaceChildren(svg, tip);
+    addMarks(svg, host, W, H, pts.map((p) => ({ x: x(p.sens), y: y(p.score), strong: `${number(p.score, 2)} score`, text: ` at ${p.sens.toFixed(3)}, ${p.count} targets` })));
   }
 
   function sparkline(values) {
@@ -83,5 +108,5 @@
     return svg;
   }
 
-  AT.charts = { scoreChart, sparkline, number };
+  AT.charts = { scoreChart, trendChart, sparkline, number };
 })(globalThis);

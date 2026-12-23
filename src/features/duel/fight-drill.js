@@ -122,7 +122,7 @@
     shares() {
       const share = (n, of) => (of ? n / of : 0);
       return {
-        weapon: this.weapon, level: this.level, wins: this.wins, rounds: this.rounds,
+        weapon: this.weapon, level: this.level, wins: this.wins, rounds: this.rounds, shots: this.triggers,
         onMove: share(this.running, this.triggers), landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed),
       };
     }

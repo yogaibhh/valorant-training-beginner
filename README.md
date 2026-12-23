@@ -68,6 +68,16 @@ In deathmatch and on the map, you see your last second and a half through the ey
 
 It checks whether you were flashed, reloading, running while firing, hit from the side, seen by several bots, aiming too far away, late, or missing. It names one main reason, which is a best guess and not the full story.
 
+## Progress
+
+![Progress tab with example data](docs/progress.jpg)
+
+The **Progress** tab shows headshots, kills per death, reaction time and shots while moving for each day you played, over the last 30 days, and compares this week with the week before.
+
+It also names your weak spot of the week, from how you shoot and why you went down in duels, map rounds and deathmatch. Up to two weak spots get their own drill in the daily warm-up, which stays 10 minutes long. It needs about 40 shots from the last 7 days before it says anything.
+
+Scores live in your browser. Use **Save to file** for a backup, and **Load a file** to bring it back or move it to another browser. Loading replaces what is there.
+
 ## Getting started
 
 There is nothing to install. Open `index.html` in Edge or Chrome.
@@ -80,7 +90,7 @@ python -m http.server 5500 --bind 127.0.0.1
 
 Then open http://localhost:5500 and press F11 for full screen.
 
-Pick one address and stick with it. The browser keeps scores per address, so scores from `index.html` and from localhost are separate.
+Pick one address and stick with it. The browser keeps scores per address, so scores from `index.html` and from localhost are separate. A backup from the **Progress** tab moves them across.
 
 ### First time
 
@@ -120,6 +130,7 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
 | **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
+| **Progress** | Charts per day, your weak spot of the week, and backups |
 | **Settings** | Volume, sensitivity, DPI, and a blind test that finds a sensitivity for you |
 
 The map rounds are attack or defend on alternate days, then always a retake, so you defuse every day. After the warm-up you get one focus for the day, based on the mistakes you just made.

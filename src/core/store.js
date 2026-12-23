@@ -3,7 +3,7 @@
   const AT = (root.AT = root.AT || {});
   const KEY = "aim-trainer.v1";
   const EMPTY = { sens: 0.201, scoped: 0.91, dpi: null, raw: null, history: {}, finderRuns: [], quiz: {}, program: {},
-    mainGun: "vandal", duelLevel: 1, siteLevel: {}, kit: "controller", deathmatch: {}, focus: null, volume: 0.7 };
+    mainGun: "vandal", duelLevel: 1, siteLevel: {}, kit: "controller", deathmatch: {}, focus: null, volume: 0.7, sessions: [] };
 
   function load() {
     try {
@@ -29,5 +29,13 @@
     save({ history: Object.assign({}, data.history, { [drill]: list }) });
   }
 
-  AT.store = { data, save, addResult };
+  const addSession = (record) => save({ sessions: (data.sessions || []).concat(record).slice(-400) });
+
+  // Puts a backup in place of everything here.
+  function replace(next) {
+    for (const key of Object.keys(data)) delete data[key];
+    save(Object.assign({}, EMPTY, next));
+  }
+
+  AT.store = { data, save, addResult, addSession, replace };
 })(globalThis);
