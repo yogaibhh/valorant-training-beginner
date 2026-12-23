@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="styles/menu.css">
 <link rel="stylesheet" href="styles/results.css">
 <link rel="stylesheet" href="styles/progress.css">
+<link rel="stylesheet" href="styles/economy.css">
 <link rel="stylesheet" href="styles/map.css">
 <link rel="stylesheet" href="styles/hud.css">
 </head>
@@ -58,9 +59,11 @@
 
     <section id="tab-deathmatch" class="tab" hidden>
       <h1>Deathmatch</h1>
-      <p class="lead">Everyone against everyone on Dermaga. You come back three seconds after you go down, every gun is free, and whoever falls drops health and ammo.</p>
+      <p class="lead">Everyone against everyone. You come back three seconds after you go down, every gun is free, and whoever falls drops health and ammo.</p>
       <div class="dm-row">
         <div>
+          <h2>Map</h2>
+          <div id="dm-map"></div>
           <h2>Length</h2>
           <div id="dm-length" class="picks" role="group" aria-label="Length"></div>
           <h2>Opponents</h2>
@@ -82,11 +85,13 @@
     </section>
 
     <section id="tab-map" class="tab" hidden>
-      <h1>Dermaga</h1>
-      <p class="lead">A harbour town with two sites, a narrow middle and a high spot over A. Made for this trainer, so you will not find it in Valorant, but the kinds of places are the same.</p>
+      <h1 id="map-title"></h1>
+      <p id="map-about" class="lead"></p>
       <div class="map-row">
         <div>
+          <div id="map-pick"></div>
           <div id="map-plan"></div>
+          <p class="muted">Both maps are made for this trainer. You will not find them in Valorant, but the kinds of places are the same.</p>
         </div>
         <div>
           <h2>Your role</h2>
@@ -135,7 +140,7 @@
 
     <section id="tab-brain" class="tab" hidden>
       <h1>Game sense</h1>
-      <p class="lead">No aiming here. You practise what happens before the duel: where to stand, when to use abilities and when to back off.</p>
+      <p class="lead">No aiming here. You practise what happens before the duel: what to buy, where to stand, when to use abilities and when to back off.</p>
       <ul id="brain" class="drills wide"></ul>
     </section>
 
@@ -238,7 +243,10 @@
 <script src="src/game/scene/gun-shapes.js"></script>
 <script src="src/game/scene/mesh.js"></script>
 <script src="src/game/scene/models.js"></script>
+<script src="src/game/scene/town.js"></script>
 <script src="src/game/scene/harbour.js"></script>
+<script src="src/game/scene/hillside.js"></script>
+<script src="src/game/scene/light.js"></script>
 <script src="src/game/scene/ability-scene.js"></script>
 <script src="src/game/scene/shaders.js"></script>
 <script src="src/game/scene/overlay.js"></script>
@@ -266,6 +274,7 @@
 <script src="src/features/duel/fight-drill.js"></script>
 <script src="src/features/duel/duel.js"></script>
 <script src="src/features/maps/dermaga.data.js"></script>
+<script src="src/features/maps/lereng.data.js"></script>
 <script src="src/features/abilities/kits.data.js"></script>
 <script src="src/features/abilities/icons.js"></script>
 <script src="src/features/abilities/toolbelt.js"></script>
@@ -277,6 +286,7 @@
 <script src="src/features/deathmatch/rival.js"></script>
 <script src="src/features/deathmatch/deathmatch.js"></script>
 <script src="src/features/maps/plan.js"></script>
+<script src="src/features/economy/economy.js"></script>
 <script src="src/features/progress/progress.js"></script>
 <script src="src/features/progress/backup.js"></script>
 <script src="src/features/warmup/plan.js"></script>
@@ -286,6 +296,7 @@
 <script src="src/app/hud.js"></script>
 <script src="src/app/soundscape.js"></script>
 <script src="src/app/level-picker.js"></script>
+<script src="src/app/map-pick.js"></script>
 <script src="src/app/recap-view.js"></script>
 <script src="src/app/armory.js"></script>
 <script src="src/app/stage.js"></script>
@@ -296,6 +307,7 @@
 <script src="src/app/map-page.js"></script>
 <script src="src/app/deathmatch-page.js"></script>
 <script src="src/app/progress-page.js"></script>
+<script src="src/app/buy-page.js"></script>
 <script src="src/app/main.js"></script>
 </body>
 </html>

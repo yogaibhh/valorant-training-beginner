@@ -21,10 +21,10 @@
 
     // Walk somewhere on its own. `job` is what it does on arrival.
     send(x, z, job, wait = 0) {
-      const { nav } = this.level, path = nav.route(this.x, this.z, x, z);
+      const { nav } = this.level, path = nav.route(this.x, this.z, x, z, this.y);
       // Pushed close to a corner? Then step back onto the route first.
       if (path.length && !nav.straight(this.x, this.z, this.y, ...path[0])) {
-        const n = nav.nearest(this.x, this.z);
+        const n = nav.nearest(this.x, this.z, this.y) || nav.nearest(this.x, this.z);
         path.unshift([n.i * nav.cell, n.j * nav.cell]);
       }
       Object.assign(this, { path, job, wait, busy: 0, strayed: false });
@@ -95,9 +95,9 @@
 
     // Finds the way back to its route after sidestepping.
     _rejoin() {
-      const { nav } = this.level, n = nav.nearest(this.x, this.z);
+      const { nav } = this.level, n = nav.nearest(this.x, this.z, this.y) || nav.nearest(this.x, this.z);
       this.strayed = false;
-      this.path = [[n.i * nav.cell, n.j * nav.cell], ...nav.route(this.x, this.z, ...this.path[0]), ...this.path.slice(1)];
+      this.path = [[n.i * nav.cell, n.j * nav.cell], ...nav.route(this.x, this.z, ...this.path[0], this.y), ...this.path.slice(1)];
     }
 
     // Puts the target the range knows about in the right place.

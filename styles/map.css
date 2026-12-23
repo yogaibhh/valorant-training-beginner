@@ -64,3 +64,11 @@
   .map-row { grid-template-columns: 1fr; gap: 28px; }
   #hud-map { width: 150px; top: 80px; }
 }
+
+.map-picks { display: flex; gap: 6px; margin: 10px 0 22px; }
+.map-pick { display: flex; align-items: center; gap: 14px; padding: 8px 20px 8px 10px; background: var(--panel); text-transform: none; border-bottom: 3px solid transparent; }
+.map-pick .map-plan { width: 74px; }
+.map-pick .map-letter { font-size: 9px; }
+.map-pick b { font-size: 21px; }
+.map-pick:hover { background: var(--raised); }
+.map-pick[aria-pressed="true"] { background: var(--raised); border-color: var(--red); }

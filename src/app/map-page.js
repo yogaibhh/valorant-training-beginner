@@ -4,7 +4,6 @@
   const { store, stage, site, mapPlan, recoil, drills } = AT;
   const { h, fact, page } = AT.dom;
   const $ = (id) => document.getElementById(id);
-  const MAP = "dermaga";
   const NAMES = { attack: "Attack", defend: "Defend", retake: "Retake" };
   const MODES = Object.keys(NAMES);
   const TEXT = {
@@ -14,19 +13,20 @@
   };
   const after = (mode) => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   let app = null;
-  const prepare = (range) => site.overlook(range, MAP);
+  const here = () => AT.mapPick.current();
+  const prepare = (range) => site.overlook(range, here().id);
   const kit = () => AT.kits.find(store.data.kit);
   const levelOf = (mode) => (store.data.siteLevel || {})[mode] || 1;
 
   const setOn = (title, text, modes, level, onDone) => ({
     title, text, gun: store.data.mainGun, sens: store.data.sens, prepare, onDone,
-    create: (range) => new site.SiteDrill(range, Math.random, recoil.find(store.data.mainGun), level, modes, MAP, kit()),
+    create: (range) => new site.SiteDrill(range, Math.random, recoil.find(store.data.mainGun), level, modes, here().id, kit()),
   });
 
   const saveLevel = (key, level) => store.save({ siteLevel: Object.assign({}, store.data.siteLevel, { [key]: level }) });
 
   function set(mode, onResult) {
-    return setOn(`${NAMES[mode]} Dermaga`, TEXT[mode], mode, levelOf(mode), (drill) => {
+    return setOn(`${NAMES[mode]} ${here().name}`, TEXT[mode], mode, levelOf(mode), (drill) => {
       const s = drill.summary();
       store.addResult(mode, site.value(s));
       store.addSession(AT.progress.record(s, Date.now()));
@@ -40,7 +40,7 @@
     const saved = store.data.siteLevel || {};
     const level = saved.warmup || Math.min(...MODES.map(levelOf));
     const text = `First ${modes.join(", then ")}. Hold F to plant or defuse. Q and E use your abilities.`;
-    return setOn("Two rounds on Dermaga", text, modes, level, (drill) => {
+    return setOn(`Two rounds on ${here().name}`, text, modes, level, (drill) => {
       const summary = drill.summary(), before = AT.drillSets.past("maprounds");
       store.addResult("maprounds", summary.wins);
       store.addSession(AT.progress.record(summary, Date.now()));
@@ -56,8 +56,8 @@
 
   function walk() {
     stage.run([{
-      title: "Walk around Dermaga", text: "No enemies, no clock. Q and E never run out here, so try your abilities. Press Esc to leave.",
-      sens: store.data.sens, prepare, create: (range) => new site.WalkDrill(range, MAP, kit()), onDone() {},
+      title: `Walk around ${here().name}`, text: "No enemies, no clock. Q and E never run out here, so try your abilities. Press Esc to leave.",
+      sens: store.data.sens, prepare, create: (range) => new site.WalkDrill(range, here().id, kit()), onDone() {},
     }], app.goHome);
   }
 
@@ -70,7 +70,7 @@
   function shotPlan(s) {
     const shot = s.deaths.filter((d) => d.from);
     return shot.length ? h("section", null, h("h2", null, "Where you were shot"),
-      h("p", null, "A cross is you, a red dot is the bot that got you."), h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(MAP), shot))) : null;
+      h("p", null, "A cross is you, a red dot is the bot that got you."), h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(s.map), shot))) : null;
   }
 
   const resultBlock = ({ summary: s }) => h("section", null,
@@ -81,7 +81,7 @@
     const next = site.nextLevel(s.level, s.wins);
     const move = next > s.level ? `Up to level ${next}.` : next < s.level ? `Down to level ${next} for now.` : `Staying at level ${next}.`;
     page(
-      h("h2", null, `${NAMES[mode]} Dermaga, level ${s.level}, ${AT.kits.find(s.kit).name}`),
+      h("h2", null, `${NAMES[mode]} ${AT.mapData[s.map].name}, level ${s.level}, ${AT.kits.find(s.kit).name}`),
       h("div", { class: "big" }, `${s.wins} / ${s.rounds}`),
       h("p", null, `${site.advice(s)} ${move}`),
       statsOf(s), why(s), shotPlan(s),
@@ -111,7 +111,10 @@
   }
 
   function render() {
-    if (!$("map-plan").firstChild) $("map-plan").append(mapPlan.createPlan(AT.level(MAP), { labels: true }).svg);
+    $("map-pick").replaceChildren(AT.mapPick.buttons(render));
+    $("map-title").textContent = here().name;
+    $("map-about").textContent = here().about;
+    $("map-plan").replaceChildren(mapPlan.createPlan(AT.level(here().id), { labels: true }).svg);
     for (const mode of MODES) {
       $(`${mode}-last`).textContent = lastText(mode);
       $(`${mode}-level`).replaceChildren(AT.levelPicker(levelOf(mode), (level) => saveLevel(mode, level)));

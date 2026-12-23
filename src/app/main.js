@@ -9,6 +9,7 @@
   const ROUTINE = ["micro", "flick", "hold", "track"];
   const MOVES = ["counter", "strafe", "cover", "peek", "info", "jump", "flash"];
   const BRAIN = [
+    { id: "buy", name: "Buy phase", about: "One half with four teammates. Read the credits, then decide each round: buy, save or something in between.", start: () => AT.buyPage.start() },
     { id: "position", name: "Positioning", about: "Click where you would stand on a floor plan. Enemy sightlines are worked out from its walls.", start: () => startPosition() },
     { id: "skill", name: "Agent abilities", about: "When to use what on Sage, Brimstone, Killjoy, Phoenix and Sova.", start: () => startQuiz(["skill"], "skill") },
     { id: "ronde", name: "Round decisions", about: "Trades, economy, spike, sound and when to rotate.", start: () => startQuiz(["ronde"], "ronde") },
@@ -269,6 +270,7 @@
   AT.mapPage.connect({ goHome });
   AT.deathmatchPage.connect({ goHome });
   AT.progressPage.connect({ goHome, startDrills });
+  AT.buyPage.connect({ goHome, tick });
   warmupPage.connect({ goHome, tick });
   goHome();
 })(globalThis);

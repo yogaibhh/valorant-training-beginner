@@ -66,7 +66,8 @@
       h("div", { class: "stats" },
         fact("Shots landed", drills.percent(s.landed)), fact("Headshots", drills.percent(s.headshots)),
         fact("Shots while moving", drills.percent(s.onMove)),
-        fact("Time to win a duel", s.time === null ? "-" : `${s.time.toFixed(1)} s`)));
+        fact("Time to win a duel", s.time === null ? "-" : `${s.time.toFixed(1)} s`)),
+      AT.recapView.whyBlock(s.deaths.map((d) => d.why)));
   }
 
   AT.drillSets = { drillSet, drillBlock, duelSet, duelBlock, past };

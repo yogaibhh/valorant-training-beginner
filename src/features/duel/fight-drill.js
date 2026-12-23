@@ -6,6 +6,8 @@
   const { Gun, damageAt, stanceSpread } = AT.recoil;
   const HEALTH = 150;
   const TOP_LEVEL = 10;
+  const RECAP = 3;           // seconds after you go down
+  const SKIP_AFTER = 0.8;    // seconds before a click ends the recap
   const ramp = (level, from, to) => from + ((to - from) * (level - 1)) / (TOP_LEVEL - 1);
 
   class FightDrill extends AT.recoilDrills.GunDrill {
@@ -26,8 +28,8 @@
       this.hp = HEALTH;
       this.gun = new Gun(this.weapon, this.rand);
       this.startedAt = now;
-      this.firedMoving = false;
-      this.firedAt = null;
+      this.replay = null;
+      if (this.box) this.box.clear();
       this.range.marks = [];
     }
 
@@ -41,6 +43,19 @@
       this.pauseUntil = now + pause;
     }
 
+    // You are down: keep the last seconds, name the mistake, and pause for it.
+    // Returns the id of the reason.
+    goDown(killer, facts, now) {
+      this.replay = this.box.clip(killer, now, Object.assign({ blind: false, reloading: this.gun.reloading, watchers: 1 }, facts));
+      this.endRound(false, "", now, RECAP);
+      return this.replay.reason.id;
+    }
+
+    // A click ends the recap and starts the next round.
+    skip(now) {
+      if (this.replay && this.pauseUntil !== null && now > this.replay.diedAt + SKIP_AFTER) this.pauseUntil = now;
+    }
+
     spread() {
       return stanceSpread(this.weapon.kick, this.walker);
     }
@@ -52,11 +67,7 @@
       if (!result) return null;
       this.triggers++;
       if (this.box) this.box.shot(now, moving);
-      this.firedAt = now;
-      if (moving) {
-        this.running++;
-        this.firedMoving = true;
-      }
+      if (moving) this.running++;
       return result;
     }
 

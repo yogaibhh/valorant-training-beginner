@@ -61,7 +61,8 @@
       Object.assign(this, { frames, shots, killer, reason, diedAt, fired: 0, bots: new Map() });
       this.gun = { id: killer.gun, quiet: false, reloading: false, scoped: false };
       this.range = new AT.Range(1);
-      this.range.level = level;
+      this.panels = level.panels || []; // the yard has panels, a map is drawn as a whole
+      this.range.level = level.panels ? null : level;
       this.you = { x: 0, z: 0, feet: FLOOR, crate: 0, height: STAND, revealed: true };
     }
 
@@ -78,6 +79,7 @@
       const a = frames[Math.max(0, i - 1)], b = frames[i], k = b.time > a.time ? clamp((time - a.time) / (b.time - a.time), 0, 1) : 1;
       const from = a.others.get(this.killer.bot), to = b.others.get(this.killer.bot);
       Object.assign(range, { eyeX: mix(from.x, to.x, k), eyeZ: mix(from.z, to.z, k), eyeY: mix(from.y, to.y, k), smokes: b.smokes });
+      range.walls = this.panels.map((w) => Object.assign({}, w, { x: w.x - range.eyeX, z: w.z - range.eyeZ }));
       const place = (bot, p, q, looking) => Object.assign(bot, { x: mix(p.x, q.x, k) - range.eyeX, z: mix(p.z, q.z, k) - range.eyeZ, feet: FLOOR + mix(p.y, q.y, k), height: q.height, looking });
       place(this.you, a.me, b.me, b.me.yaw);
       range.bots = [this.you];

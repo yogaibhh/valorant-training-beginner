@@ -1,6 +1,6 @@
 # Aim Yard
 
-A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map with abilities, planting and defusing, a deathmatch against up to 13 bots, movement drills and decision practice.
+A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, buy phase practice, two original maps with abilities, planting and defusing, a deathmatch against up to 13 bots, movement drills and decision practice.
 
 ![Main screen](docs/main.jpg)
 
@@ -8,11 +8,19 @@ A Valorant trainer for new players that runs in the browser. It has a pre-match 
 |---|---|
 | ![Spray transfer drill](docs/drill.jpg) | ![Gun picker](docs/guns.jpg) |
 
-## The map: Dermaga
+## The maps
 
 ![Attacking the A site](docs/map.jpg)
 
-An original harbour town with the kinds of places you know from tactical shooters: two sites, a contested middle, chokes, long and close angles, and a high spot over A. It copies no existing map.
+Two original maps with the kinds of places you know from tactical shooters: two sites, a contested middle, chokes, long and close angles, and a high spot over A. They copy no existing map.
+
+| Dermaga | Lereng |
+|---|---|
+| A harbour town at noon. The middle is a narrow lane with a market on one side. | A brick village below a volcano at sunset. The middle is a raised terrace that looks down on both stairs. |
+
+![The stairs up to the terrace on Lereng](docs/lereng.jpg)
+
+You pick the map in the Map or Deathmatch tab. The rounds at the end of the warm-up use the same one.
 
 - **Attack:** clear a site corner by corner, hold F to plant, then guard the spike while bots run in to defuse it. Six rounds, two to four bots.
 - **Defend:** attackers come in from main and from mid. Stop the plant, or win the site back and defuse.
@@ -40,7 +48,7 @@ Afterwards you see on the plan where you were shot and from where.
 
 ![Deathmatch with 13 bots](docs/deathmatch.jpg)
 
-Everyone against everyone on Dermaga. The bots hunt each other as much as they hunt you.
+Everyone against everyone, on either map. The bots hunt each other as much as they hunt you.
 
 - **Quick:** first to 20 kills, or 5 minutes. **Full:** first to 40 kills, or 9 minutes.
 - 6, 9 or 13 bots. They move up a level when you finish in the top third and down when you finish in the bottom third.
@@ -64,9 +72,17 @@ Duels, map rounds and deathmatch each have a bot level from 1 (easy) to 10 (brut
 
 ![The recap after going down](docs/recap.jpg)
 
-In deathmatch and on the map, you see your last second and a half through the eyes of the bot that got you, with one reason and one thing to do about it. Click to skip it. The results page counts the reasons, so you know what to work on first.
+In duels, in deathmatch and on the map, you see your last second and a half through the eyes of the bot that got you, with one reason and one thing to do about it. Click to skip it. The results page counts the reasons, so you know what to work on first.
 
 It checks whether you were flashed, reloading, running while firing, hit from the side, seen by several bots, aiming too far away, late, or missing. It names one main reason, which is a best guess and not the full story.
+
+## Buy phase
+
+![The buy phase drill](docs/buy.jpg)
+
+**Game sense > Buy phase** plays one half of 12 rounds. You see everyone's credits and pick a gun, a shield and abilities. The panel on the right shows what you have next round if you lose. After you lock in, you see whether it was a good call and why, then what the round paid.
+
+It teaches five habits: spend it all in the pistol round, bring an SMG after winning it, save together, buy together, and spend everything before half-time. The score only looks at what you bought. Who wins the round is partly luck.
 
 ## Progress
 
@@ -126,10 +142,10 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 |---|---|
 | **Play** | A 10 minute warm-up that ends with two rounds on the map, daily missions, and 12 duels against a bot that shoots back |
 | **Deathmatch** | Up to 13 bots, every gun and every ability |
-| **Map** | Attack, defend, retake or explore Dermaga in one of four roles |
+| **Map** | Attack, defend, retake or explore Dermaga and Lereng in one of four roles |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
-| **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
+| **Game sense** | Buying for a whole half, positioning on floor plans, when to use abilities, round decisions |
 | **Progress** | Charts per day, your weak spot of the week, and backups |
 | **Settings** | Volume, sensitivity, DPI, and a blind test that finds a sensitivity for you |
 
@@ -140,16 +156,18 @@ The map rounds are attack or defend on alternate days, then always a retake, so 
 **The same, or taken from game data**
 - Mouse scale (0.07° per mouse count times sensitivity) and the 103° field of view.
 - Fire rate, magazine size, reload time and damage, from [valorant-api.com](https://valorant-api.com), version 13.11.
+- Gun and shield prices, from valorant-api.com. Round, kill and plant credits are the same in several economy guides, one of them [checked against version 13.06](https://turbosmurfs.gg/article/valorant-economy).
 - Recoil, bullet spread, run speed, and what crouching, jumping and landing do to accuracy, from [valorant.gs](https://valorant.gs), version 13.10. Three guns have no jump value there and use the one of their class.
 
 **Estimates**
 - Bot reaction time, bot run speed and flash timing.
 - When the recoil switches sides, except on the Vandal, Phantom and Spectre.
 - Jump height, crouch height and crouch speed.
+- What a set of abilities costs in the buy phase drill (300 or 600, real agents differ), and how often rounds are won.
 - Ability sizes and times, and how bots move, hold and defuse.
 
 **Made for this project**
-- The map, the arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
+- The maps, the arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
 
 This is a warm-up. Real recoil and real duels are still best practised in the Practice Range and Deathmatch.
 
@@ -165,7 +183,7 @@ src/
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
     scene/         3D models, shaders, effects, the gun in hand
-  features/        one folder per feature: duel, recoil, training, maps, deathmatch, recap, ...
+  features/        one folder per feature: duel, recoil, training, maps, deathmatch, recap, economy, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests
 ```

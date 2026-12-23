@@ -2,7 +2,7 @@
 // moving, stopping, recoil and real damage all matter at once.
 (function (root) {
   const AT = (root.AT = root.AT || {});
-  const { between, median, clamp } = AT.math;
+  const { between, median, clamp, RAD } = AT.math;
   const { makeBot } = AT.world;
   const { FightDrill, HEALTH, TOP_LEVEL, value, format } = AT.fight;
 
@@ -17,6 +17,7 @@
     constructor(range, rand, weapon, level) {
       super(range, rand, weapon, level, ROUNDS);
       this.times = [];
+      this.deaths = [];
       this.startRound(0);
     }
 
@@ -30,6 +31,7 @@
       this.walker.reset();
       this.far = { x, z: z - 0.6, half: FAR_HALF, top: 1.2 };
       range.walls = [Object.assign({ x: 0 }, HOME), this.far];
+      this.box = new AT.BlackBox(AT.yardLevel(range.walls.map((w) => Object.assign({}, w)))); // the originals move with you
       this.walker.area = { side: 5, back: 2.5, ahead: Math.min(6, this.far.z - 2) };
       this.bot = Object.assign(makeBot(0, z), { x, z });
       this.mind = { off: 0, side: 1, out: false, outAt: now + between(rand, 0.6, 1.8), backAt: 0, seen: 0, nextShot: 0, burst: 0 };
@@ -63,14 +65,10 @@
       const step = clamp(want - m.off, -BOT_SPEED * dt, BOT_SPEED * dt);
       m.off += step;
       this.bot.x = this.far.x + m.off;
-      if (this.botFires(this.bot, m, seen, step !== 0, dt, now)) this.endRound(false, this._reason(), now);
+      const { eyeX, eyeZ } = this.range;
+      this.box.frame(now, this.range, this.walker, [{ bot: this.bot, x: this.bot.x + eyeX, z: this.bot.z + eyeZ, y: 0, facing: Math.atan2(-this.bot.x, -this.bot.z) / RAD }]);
+      if (this.botFires(this.bot, m, seen, step !== 0, dt, now)) this.deaths.push({ why: this.goDown({ bot: this.bot, name: "The bot", gun: "vandal" }, {}, now) });
       else if (now - this.startedAt > ROUND_LIMIT) this.endRound(false, "Too slow, time ran out", now);
-    }
-
-    _reason() {
-      if (this.firedMoving) return "Lost, you shot while moving";
-      if (this.firedAt === null) return "Lost before you could shoot";
-      return "Lost, hide again if you miss";
     }
 
     get progress() {
@@ -78,7 +76,7 @@
     }
 
     summary() {
-      return Object.assign(this.shares(), { kind: "duel", time: this.times.length ? median(this.times) : null });
+      return Object.assign(this.shares(), { kind: "duel", deaths: this.deaths, time: this.times.length ? median(this.times) : null });
     }
   }
 

@@ -6,7 +6,6 @@
   const { FLOOR, headY } = AT.world;
   const HALF_FOV = Math.tan(51.5 * RAD);
   const GUN_FOV = Math.tan(34 * RAD);
-  const SUN = unit([-0.42, 0.78, -0.5]);
   const SHADOW_SIZE = 2048;
   const KICK = { Sidearm: 0.5, SMG: 0.35, Rifle: 0.5, Heavy: 0.45, Shotgun: 1.3, Sniper: 1.5 };
 
@@ -63,7 +62,7 @@
       hole: upload(M.disc("#14181b")), hit: upload(M.disc("#fff2a8", "glow")),
     };
     const guns = {}, maps = {};
-    const mapMesh = (level) => (maps[level.data.id] = maps[level.data.id] || upload(M.harbour(level)));
+    const mapMesh = (level) => (maps[level.data.id] = maps[level.data.id] || upload(M.town(level)));
     const gunMesh = (id, held) => (guns[id + held] = guns[id + held] || upload(M.gun(id, held)));
 
     const shadowMap = gl.createTexture();
@@ -78,14 +77,21 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowMap, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const sunX = unit(cross([0, 1, 0], SUN)), sunY = cross(SUN, sunX);
     const sunView = new Float32Array(16);
     sunView[15] = 1;
+    let light = null, sunX, sunY;
+    function setLight(level) {
+      const next = AT.light.of(level);
+      if (next === light) return;
+      light = next;
+      sunX = unit(cross([0, 1, 0], light.sun));
+      sunY = cross(light.sun, sunX);
+    }
     // The shadow map covers this many metres around the player. It moves in
     // whole texels, or shadow edges would crawl while you walk.
     function aimSun({ eyeX, eyeZ, level }) {
       const reach = level ? 40 : 26;
-      [[sunX, 1 / reach], [sunY, 1 / reach], [SUN.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
+      [[sunX, 1 / reach], [sunY, 1 / reach], [light.sun.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
       const texel = (2 * reach) / SHADOW_SIZE;
       [sunX, sunY].forEach((axis, r) => {
         const along = axis[0] * eyeX + axis[2] * eyeZ;
@@ -205,6 +211,7 @@
       gl.disable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      setLight(range.level);
       aimSun(range);
       shadows(range, dt);
       gl.viewport(0, 0, W, H);
@@ -212,7 +219,8 @@
       shader = scene;
       gl.useProgram(scene.p);
       gl.uniform1i(scene.u.uShadow, 0);
-      gl.uniform3fv(scene.u.uSunDir, SUN);
+      gl.uniform3fv(scene.u.uSunDir, light.sun);
+      for (const name of AT.light.SCENE) gl.uniform3fv(scene.u[name], light[name]);
       gl.uniformMatrix4fv(scene.u.uSun, false, sunView);
       gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, 0.05, 160, range.eyeY));
       gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
@@ -330,7 +338,8 @@
       gl.uniform3fv(sky.u.uRight, axes.right);
       gl.uniform3fv(sky.u.uUp, axes.up);
       gl.uniform3fv(sky.u.uAhead, axes.ahead);
-      gl.uniform3fv(sky.u.uSunDir, SUN);
+      gl.uniform3fv(sky.u.uSunDir, light.sun);
+      for (const name of AT.light.SKY) gl.uniform3fv(sky.u[name], light[name]);
       gl.uniform2f(sky.u.uSpan, span, (span * H) / W);
       gl.uniform1f(sky.u.uTime, now);
       gl.bindVertexArray(empty);

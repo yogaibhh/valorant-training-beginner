@@ -73,6 +73,8 @@
   AT.mapData.dermaga = {
     id: "dermaga",
     name: "Dermaga",
+    about: "A harbour town with two sites, a narrow middle and a high spot over A.",
+    look: "harbour",
     grid: GRID,
     cell: 2,
     props: PROPS,

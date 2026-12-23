@@ -33,10 +33,10 @@
       this.lookIn = game.rand() * LOOK_EVERY;
     }
 
-    enter(x, z, now) {
+    enter(x, z, y, now) {
       const { rand } = this.game, guns = this.skill >= 5 ? GUNS.concat(STRONG) : GUNS;
       this.weapon = AT.recoil.find(guns[Math.floor(rand() * guns.length)]);
-      Object.assign(this, { x, z, y: 0, hp: HEALTH, alive: true, target: null, known: null, seen: 0, burst: 0, nextShot: 0, ammo: this.weapon.mag,
+      Object.assign(this, { x, z, y, hp: HEALTH, alive: true, target: null, known: null, seen: 0, burst: 0, nextShot: 0, ammo: this.weapon.mag,
         blindUntil: -9, lostAt: -9, shownUntil: -9, path: [], wait: 0, healing: 0, dash: null, retreat: 0, coverAt: 0, quick: 1, strafing: false, phase: 0, side: 1, facing: rand() * 360 });
       this.skillAt = now + this._skillGap();
       this.bot.gun = this.weapon.id;

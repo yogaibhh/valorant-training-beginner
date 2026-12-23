@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/duel/fight-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
+for (const f of ["core/math", "core/sensitivity", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/recoil/transfer-drill", "features/recap/reasons", "features/recap/black-box", "features/duel/fight-drill", "features/duel/duel", "features/warmup/plan"]) require(`../src/${f}.js`);
 const { math, Range, world, recoil, duel, warmup, drills, movement, counterStrafe, flash, transfer } = globalThis.AT;
 const DT = 1 / 60;
 
@@ -144,4 +144,38 @@ test("transfer drill: moving to the next bot beats staying put", () => {
     return d.summary().kills;
   };
   for (const id of ["vandal", "phantom", "spectre"]) assert.ok(run(id, true) >= 14 && run(id, false) <= 8, `${id} ${run(id, true)} ${run(id, false)}`);
+});
+
+test("losing a duel names one mistake and shows the bot's view", () => {
+  const r = new Range(0.2);
+  const d = new duel.DuelDrill(r, math.rng(4), recoil.find("vandal"), 8);
+  let now = 0;
+  while (!d.replay && now < 60) {
+    now += DT;
+    r.wish = now < 0.35 ? 1 : 0; // step out and stand there
+    d.update(DT, now);
+  }
+  const { replay } = d, { me, others } = replay.frames.at(-1), bot = others.get(replay.killer.bot);
+  assert.ok(replay, "the bot wins");
+  assert.equal(d.deaths[0].why, replay.reason.id);
+  assert.ok(me.x > 0.7, "you stood beside your cover");
+  assert.ok(bot.z > 9, "the bot is across the yard, not next to you");
+  replay.seek(now + 2); // the playback has reached the end
+  assert.equal(replay.range.level, null);
+  assert.equal(replay.range.walls.length, 2);
+  assert.ok(Math.abs(replay.range.walls[0].z + replay.range.eyeZ - 3) < 1e-9, "walls stay where they were");
+  assert.ok(replay.range.canSee(replay.you), "it could see you at the end");
+  d.skip(now + 1);
+  d.update(DT, now + 1.01);
+  assert.ok(d.round === 2 && d.replay === null, "a click starts the next duel");
+  assert.equal(d.summary().deaths.length, 1);
+});
+
+test("yard panels block sight only where they stand", () => {
+  const level = globalThis.AT.yardLevel([{ x: 1, z: 5, half: 0.7, top: 1.2 }]);
+  const clear = (x, h = 1.6) => level.ray({ x, y: h, z: 0 }, { x: 0, y: 0, z: 10 }) >= 1;
+  assert.deepEqual([clear(1), clear(0.4), clear(0.2), clear(1.8)], [false, false, true, true]);
+  assert.ok(clear(1, 3), "over the top");
+  assert.ok(level.ray({ x: 1, y: 1.6, z: 0 }, { x: 0, y: 0, z: 4 }) >= 1, "stops in front of it");
+  assert.ok(level.ray({ x: 1, y: 1.6, z: 10 }, { x: 0, y: 0, z: -10 }) < 1, "from the other side too");
 });

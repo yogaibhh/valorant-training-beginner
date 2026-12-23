@@ -30,7 +30,7 @@
   const fragment = `#version 300 es
     precision highp float; precision highp sampler2DShadow;
     in vec3 vWorld, vLocal, vNormal, vColour; in vec4 vShade; flat in int vMaterial;
-    uniform sampler2DShadow uShadow; uniform vec3 uSunDir, uOutline, uTint; uniform float uLit, uFade, uFlash;
+    uniform sampler2DShadow uShadow; uniform vec3 uSunDir, uOutline, uTint, uSunlight, uGroundLight, uSkyLight, uHaze; uniform float uLit, uFade, uFlash;
     out vec4 colour;
     ${NOISE}
     float shade() {
@@ -86,12 +86,12 @@
       }
       base = mix(base, uTint, uFlash);
       float sun = max(dot(n, uSunDir), 0.0) * mix(1.0, shade(), uLit);
-      vec3 ambient = mix(vec3(0.34, 0.30, 0.27), vec3(0.50, 0.60, 0.74), n.y * 0.5 + 0.5);
-      vec3 light = ambient * 0.82 + vec3(1.0, 0.90, 0.74) * sun * 1.05;
+      vec3 ambient = mix(uGroundLight, uSkyLight, n.y * 0.5 + 0.5);
+      vec3 light = ambient * 0.82 + uSunlight * sun;
       vec3 result = base * light;
       result += gloss * pow(max(dot(n, normalize(uSunDir + view)), 0.0), 34.0) * vec3(1.0, 0.94, 0.85) * (0.35 + sun);
       float far = length(vWorld);
-      result = mix(result, vec3(0.60, 0.73, 0.84), 0.75 * smoothstep(20.0, 95.0, far));
+      result = mix(result, uHaze, 0.75 * smoothstep(20.0, 95.0, far));
       colour = vec4(pow(min(result, vec3(1.0)), vec3(1.0 / 2.2)), uFade);
     }`;
 
@@ -109,19 +109,29 @@
       gl_Position = vec4(p, 1.0, 1.0);
     }`;
   const skyFragment = `#version 300 es
-    precision highp float; in vec3 vDir; uniform vec3 uSunDir; uniform float uTime; out vec4 colour;
+    precision highp float; in vec3 vDir; uniform vec3 uSunDir, uLow, uHigh, uCloud, uGlow, uRidge, uPeak; uniform float uTime; out vec4 colour;
     ${NOISE}
     void main() {
       vec3 d = normalize(vDir);
-      vec3 sky = mix(vec3(0.80, 0.88, 0.92), vec3(0.29, 0.55, 0.80), smoothstep(0.0, 0.55, d.y));
+      vec3 sky = mix(uLow, uHigh, smoothstep(0.0, 0.55, d.y));
       vec2 p = d.xz / max(d.y + 0.12, 0.05);
       float cloud = smoothstep(0.52, 0.82, fbm(p * 1.1 + uTime * 0.006)) * smoothstep(0.02, 0.25, d.y);
-      sky = mix(sky, vec3(1.0, 0.98, 0.95), cloud * 0.8);
+      sky = mix(sky, uCloud, cloud * 0.8);
       float s = max(dot(d, uSunDir), 0.0);
-      sky += vec3(1.0, 0.86, 0.62) * (pow(s, 900.0) + 0.22 * pow(s, 14.0));
+      sky += uGlow * (pow(s, 900.0) + 0.22 * pow(s, 14.0));
       float a = atan(d.x, d.z);
       float ridge = 0.10 + 0.055 * noise(vec2(a * 3.0 + 9.0, 1.0)) + 0.03 * noise(vec2(a * 11.0 + 40.0, 4.0));
-      sky = mix(sky, vec3(0.56, 0.67, 0.75), 1.0 - smoothstep(ridge - 0.003, ridge, d.y));
+      if (uPeak.y > 0.0) { // a volcano: direction, height and width
+        float off = abs(mod(a - uPeak.x + 9.42478, 6.28319) - 3.14159) / uPeak.z;
+        float cone = uPeak.y * pow(max(1.0 - off, 0.0), 1.45) + 0.012 * noise(vec2(a * 40.0, 2.0)) * step(off, 1.0);
+        float rim = uPeak.y * 0.8 - 0.012 * noise(vec2(a * 60.0, 7.0));
+        cone = min(cone, rim);
+        float plume = fbm(vec2(off * 7.0 - uTime * 0.01, d.y * 9.0 - uTime * 0.03)) * smoothstep(0.34 + (d.y - rim) * 0.5, 0.0, off) * smoothstep(rim - 0.02, rim + 0.05, d.y) * smoothstep(rim + 0.42, rim, d.y);
+        sky = mix(sky, uCloud * 0.86, clamp(plume * 1.5, 0.0, 0.85));
+        vec3 slope = mix(uRidge * 0.62, uRidge * 0.9, smoothstep(uPeak.y, 0.05, d.y)) * (0.92 + 0.16 * noise(vec2(a * 30.0, d.y * 14.0)));
+        sky = mix(sky, slope, 1.0 - smoothstep(cone - 0.003, cone, d.y));
+      }
+      sky = mix(sky, uRidge, 1.0 - smoothstep(ridge - 0.003, ridge, d.y));
       colour = vec4(min(sky, vec3(1.0)), 1.0);
     }`;
 

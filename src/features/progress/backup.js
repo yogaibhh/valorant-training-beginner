@@ -31,7 +31,7 @@
   const pair = (v) => (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? v : undefined);
   const clean = shape({
     sens: number(0.01, 5), scoped: number(0.1, 5), dpi: orNull(number(100, 32000)), raw: orNull(flag), volume: number(0, 1),
-    mainGun: guns(), duelLevel: level, siteLevel: table(level), kit: oneOf(() => AT.kits.KITS.map((k) => k.id)),
+    mainGun: guns(), duelLevel: level, siteLevel: table(level), kit: oneOf(() => AT.kits.KITS.map((k) => k.id)), map: oneOf(() => Object.keys(AT.mapData)),
     deathmatch: shape({ bots: oneOf(() => AT.deathmatch.CROWDS), length: oneOf(() => Object.keys(AT.deathmatch.LENGTHS)), level, primary: guns(false), sidearm: guns(true) }),
     history: table(list(shape({ "at!": time, "value!": any }), 50)),
     finderRuns: list(shape({ "at!": time, "center!": number(0.01, 5), "rows!": list(pair, 1000), "recommended!": number(0.01, 5) }), 12),

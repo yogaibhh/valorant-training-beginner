@@ -15,8 +15,6 @@
   const REACH = 1.7;         // metres from the spike to defuse it
   const STRAFE_LEVEL = 2;    // bots sidestep in a fight from this level on
   const HUNT_LEVEL = 3;      // one of them comes looking for you from this level on
-  const RECAP = 3;           // seconds after you go down
-  const SKIP_AFTER = 0.8;    // seconds before a click ends the recap
   const HUNT_PAUSE = 4;      // seconds between hunts
   const FLASH_LEVEL = 3;     // bots throw a flash from this level on
   const enemies = (level) => (level <= 3 ? 2 : level <= 7 ? 3 : 4);
@@ -66,8 +64,6 @@
       range.goal = null;
       range.pitch = 0;
       this.huntAt = 0;
-      this.replay = null;
-      this.box.clear();
       this.belt.reset();
       this.given += this.belt.left;
       this[`_${this.mode}`](enemies(this.level), rand);
@@ -327,14 +323,8 @@
       const angles = Math.max(watching, this.enemies.filter((o) => range.canSee(o.bot)).length);
       if (angles > 1) this.crossfires++;
       const place = map.callout(e.x, e.z);
-      this.replay = this.box.clip({ bot: e.bot, name: `A bot at ${place}`, gun: "vandal" }, now, { blind: range.blind > 0.4, reloading: this.gun.reloading, watchers: angles });
-      this.deaths.push({ x: range.eyeX, z: range.eyeZ, from: { x: e.x, z: e.z }, place, angles, why: this.replay.reason.id });
-      this.endRound(false, "", now, RECAP);
-    }
-
-    // A click ends the recap and starts the next round.
-    skip(now) {
-      if (this.replay && this.pauseUntil !== null && now > this.replay.diedAt + SKIP_AFTER) this.pauseUntil = now;
+      const why = this.goDown({ bot: e.bot, name: `A bot at ${place}`, gun: "vandal" }, { blind: range.blind > 0.4, watchers: angles }, now);
+      this.deaths.push({ x: range.eyeX, z: range.eyeZ, from: { x: e.x, z: e.z }, place, angles, why });
     }
 
     ability(slot, now) {

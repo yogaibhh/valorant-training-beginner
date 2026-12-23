@@ -4,7 +4,6 @@
   const { store, stage, deathmatch, recoil, mapPlan, drills } = AT;
   const { h, fact, page } = AT.dom;
   const $ = (id) => document.getElementById(id);
-  const MAP = "dermaga";
   let app = null;
 
   // Saved choices, with your main gun as the first rifle.
@@ -15,13 +14,13 @@
   const save = (patch) => store.save({ deathmatch: Object.assign({}, store.data.deathmatch, patch) });
 
   function start() {
-    const { bots, length, level, primary, sidearm } = setup();
+    const { bots, length, level, primary, sidearm } = setup(), map = AT.mapPick.current().id;
     let result;
     stage.run([{
       title: "Deathmatch", sens: store.data.sens, gun: primary,
       text: "Everyone is against you, and against each other. Seven abilities on Q E X Z V G T, B opens the guns, Tab shows the score.",
-      prepare: (range) => AT.site.overlook(range, MAP),
-      create: (range) => new deathmatch.DeathmatchDrill(range, Math.random, { primary, sidearm }, level, MAP, { bots, length }),
+      prepare: (range) => AT.site.overlook(range, map),
+      create: (range) => new deathmatch.DeathmatchDrill(range, Math.random, { primary, sidearm }, level, map, { bots, length }),
       onDone: (drill) => {
         result = drill.summary();
         store.addResult("deathmatch", result.kills);
@@ -60,7 +59,7 @@
             AT.kits.ABILITIES[id] ? AT.abilityIcon(id) : AT.guns.icon(id), h("span", null, name(id)), h("b", null, String(n))))) : h("p", null, "No kills this time."))),
       shot.length ? h("section", null, h("h2", null, "Where you were shot"),
         h("p", null, `A cross is you, a red dot is who got you. ${drills.percent(s.behind)} came from behind.`),
-        h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(MAP), shot))) : null,
+        h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(s.map), shot))) : null,
       h("div", { class: "actions" }, h("button", { class: "primary", onclick: start }, "Again"), h("button", { class: "quiet", onclick: app.goHome }, "Back")));
   }
 
@@ -85,6 +84,7 @@
     const isPistol = (w) => w.category === "Sidearm";
     select("dm-primary", recoil.WEAPONS.filter((w) => !isPistol(w)), s.primary, keepGun);
     select("dm-sidearm", recoil.WEAPONS.filter(isPistol), s.sidearm, keepGun);
+    $("dm-map").replaceChildren(AT.mapPick.buttons(render));
     const scores = (store.data.history.deathmatch || []).map((r) => r.value);
     $("dm-last").textContent = scores.length ? `Your best is ${Math.max(...scores)} kills` : "";
     $("dm-level").replaceChildren(AT.levelPicker(s.level, (level) => save({ level })));

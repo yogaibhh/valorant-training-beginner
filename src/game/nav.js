@@ -4,6 +4,7 @@
   const AT = (root.AT = root.AT || {});
   const CELL = 0.5;
   const BODY = 0.35;  // a little wider than the player, so bots do not scrape walls
+  const EDGE = 0.15;  // room to keep from a drop, so a shortcut never clips the corner of a stair
   const STEP = 0.35;  // height difference a bot walks over
   const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const snap = (v) => Math.round(v / CELL);
@@ -33,9 +34,11 @@
     }
 
     // Goes from one point to another in small steps. Returns the height at the
-    // end, or null if something is in the way or it is a drop.
-    _walk(x, z, y, toX, toZ, body) {
-      const steps = Math.ceil(Math.hypot(toX - x, toZ - z) / 0.25);
+    // end, or null if something is in the way or it is a drop. `edge` is how
+    // much ground there has to be on both sides.
+    _walk(x, z, y, toX, toZ, body, edge = 0) {
+      const far = Math.hypot(toX - x, toZ - z), steps = Math.ceil(far / 0.25);
+      const sideX = (edge * (toZ - z)) / far, sideZ = (-edge * (toX - x)) / far;
       const dx = (toX - x) / steps, dz = (toZ - z) / steps;
       for (let k = 0; k < steps; k++) {
         if (!this.level.canMove(x, z, x + dx, z + dz, y, body)) return null;
@@ -44,15 +47,18 @@
         const ground = this.level.groundAt(x, z, y);
         if (Math.abs(ground - y) > STEP) return null;
         y = ground;
+        if (edge) for (const s of [-1, 1]) if (Math.abs(this.level.groundAt(x + s * sideX, z + s * sideZ, y) - y) > STEP) return null;
       }
       return y;
     }
 
-    nearest(x, z) {
+    // y is the height of whoever asks. Without it, any height will do.
+    nearest(x, z, y) {
       let best = null, gap = Infinity;
       for (let r = 0; r < 6 && (!best || r < 2); r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
         const n = this.nodes.get(key(snap(x) + di, snap(z) + dj));
+        if (n && y !== undefined && Math.abs(n.y - y) > STEP) continue;
         const d = n ? Math.hypot(n.i * CELL - x, n.j * CELL - z) : Infinity;
         if (d < gap) [best, gap] = [n, d];
       }
@@ -61,7 +67,7 @@
 
     // Is there a straight, walkable line between two points?
     straight(x, z, y, toX, toZ) {
-      return this._walk(x, z, y, toX, toZ, BODY - 0.05) !== null;
+      return this._walk(x, z, y, toX, toZ, BODY - 0.05, EDGE) !== null;
     }
 
     neighbours(n) {
@@ -74,8 +80,8 @@
     }
 
     // Points to walk through, without the first one. Empty if there is no way.
-    route(fromX, fromZ, toX, toZ) {
-      const from = this.nearest(fromX, fromZ), to = this.nearest(toX, toZ);
+    route(fromX, fromZ, toX, toZ, fromY) {
+      const from = this.nearest(fromX, fromZ, fromY) || this.nearest(fromX, fromZ), to = this.nearest(toX, toZ);
       if (!from || !to) return [];
       const cost = new Map([[from, 0]]), came = new Map(), done = new Set();
       const open = [[0, from]];
@@ -111,7 +117,7 @@
     }
 
     _clear(a, b) {
-      return this._walk(a.i * CELL, a.j * CELL, a.y, b.i * CELL, b.j * CELL, BODY - 0.05) !== null;
+      return this._walk(a.i * CELL, a.j * CELL, a.y, b.i * CELL, b.j * CELL, BODY - 0.05, EDGE) !== null;
     }
   }
 

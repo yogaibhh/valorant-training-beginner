@@ -29,9 +29,10 @@
 
   const prop = (p) => box(p.kind, p.x - p.w / 2, p.x + p.w / 2, p.y || 0, (p.y || 0) + p.h, p.z - p.d / 2, p.z + p.d / 2, { tone: p.tone });
 
+  // Steps rise towards the north, unless they are marked `down`.
   const steps = (s) => Array.from({ length: s.steps }, (_, i) => {
-    const deep = (s.z1 - s.z0) / s.steps;
-    return box("step", s.x0, s.x1, 0, (s.h * (i + 1)) / s.steps, s.z0 + i * deep, s.z0 + (i + 1) * deep);
+    const deep = (s.z1 - s.z0) / s.steps, nth = s.down ? s.steps - i : i + 1;
+    return box("step", s.x0, s.x1, 0, (s.h * nth) / s.steps, s.z0 + i * deep, s.z0 + (i + 1) * deep, { down: Boolean(s.down) });
   });
 
   class Level {

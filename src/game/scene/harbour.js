@@ -1,11 +1,10 @@
-// Builds the look of a walkable map from its Level: plaster houses with tiled
-// roofs, painted shutters, containers, crates, and a harbour behind it all.
-// Everything here is drawn by code. What is solid is decided in level.js.
+// The look of a sunny harbour town: plaster houses with tiled roofs, painted
+// shutters, containers, crates, cranes and a lighthouse. All drawn by code.
 (function (root) {
   const AT = (root.AT = root.AT || {});
-  const { Builder } = AT.mesh;
   const { rng, between } = AT.math;
-  const G = AT.world.FLOOR; // height of the ground in scene coordinates
+  const { chance } = AT.town;
+  const G = AT.world.FLOOR;
   const CONTAINER = { ochre: "#c98f2e", blue: "#2f6c96", white: "#d5d1c4" };
   // Each part of town has its own walls, so you know where you are at a glance.
   const TOWN = {
@@ -16,16 +15,6 @@
   const ROOFS = ["#b4583f", "#a34d39", "#c26a49"];
 
   const part = (x, z) => (z < 10 || z > 44 ? "mid" : x < -11 ? "A" : x > 9 ? "B" : z < 18 && x < -6 ? "A" : "mid");
-  const chance = (x, z, n) => ((Math.abs(Math.round(x * 13 + z * 29)) * 7919) >>> 3) % n === 0;
-
-  function ground(b, level) {
-    const { grid, cell } = level.data;
-    for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
-      if (grid[r][c] === "#") continue;
-      const x = c * cell - level.width / 2, z = level.depth - (r + 1) * cell;
-      b.paint(TOWN[part(x + 1, z + 1)].floor, "paving").box(x, G - 0.2, z, x + cell, G, z + cell);
-    }
-  }
 
   // One wall two metres wide, seen from the street at local -z.
   function facade(b, look, { x, z, plain }, top) {
@@ -45,31 +34,6 @@
       b.paint("#d7b267", "metal").box(0.36, G + 1, -0.09, 0.44, G + 1.12, 0);
       for (let k = -2; k <= 2; k++) b.paint(k % 2 ? "#efe6d2" : look.cloth).limb([k * 0.36, 1.42, 0], [k * 0.36, 1.08, -0.85], 0.36, 0.035);
     }
-  }
-
-  // No windows in corners, under a room, or behind a site's letter.
-  function isPlain(level, x, z, dx, dz) {
-    const straight = [-1, 1].every((s) => level.isFloor(x + dz * 2 * s, z + dx * 2 * s) && !level.isFloor(x + dx * 2 + dz * 2 * s, z + dz * 2 + dx * 2 * s));
-    const covered = level.boxes.some((b) => b.kind === "roof" && x > b.x0 - 1.1 && x < b.x1 + 1.1 && z > b.z0 - 1.1 && z < b.z1 + 1.1);
-    const lettered = Object.values(level.data.sites).some(({ sign }) => Math.hypot(sign.x - x - dx, sign.z - z - dz) < 1.6);
-    return !straight || covered || lettered;
-  }
-
-  function houses(b, level) {
-    const { cell } = level.data;
-    const built = level.boxes.filter((s) => s.kind === "building");
-    for (let x = -level.width / 2 + 1; x < level.width / 2; x += cell) for (let z = 1; z < level.depth; z += cell) {
-      if (!level.isFloor(x, z)) continue;
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx * cell, nz = z + dz * cell;
-        const house = built.find((s) => nx > s.x0 && nx < s.x1 && nz > s.z0 && nz < s.z1);
-        if (!house) continue;
-        b.place(x + dx, 0, z + dz, Math.atan2(dx, dz));
-        facade(b, TOWN[part(x, z)], { x: x + dx, z: z + dz, plain: isPlain(level, x, z, dx, dz) }, G + house.y1);
-      }
-    }
-    b.place(0, 0, 0, 0);
-    built.forEach((s, i) => roof(b, s, i));
   }
 
   function roof(b, s, i) {
@@ -126,7 +90,8 @@
     },
     step(b, s) {
       b.paint("#cbbd9f", "plaster").box(s.x0, G, s.z0, s.x1, G + s.y1, s.z1);
-      b.paint("#f1e8d6").box(s.x0, G + s.y1 - 0.05, s.z0 - 0.012, s.x1 + 0.012, G + s.y1 + 0.003, s.z0 + 0.07);
+      const front = s.down ? s.z1 : s.z0, inside = s.down ? -0.07 : 0.07; // a light strip on the edge you step onto
+      b.paint("#f1e8d6").box(s.x0, G + s.y1 - 0.05, Math.min(front, front + inside) - 0.012, s.x1 + 0.012, G + s.y1 + 0.003, Math.max(front, front + inside) + 0.012);
     },
     // A room above a doorway or alley.
     roof(b, s) {
@@ -142,30 +107,6 @@
       b.paint("#5d6a70").box(s.x0 - 0.015, -0.025, s.z0 - 0.015, s.x1 + 0.015, 0.025, s.z1 + 0.015);
     },
   };
-
-  // Painted edges of the plant zone, and the site's letter on the wall.
-  function siteMarks(b, name, site) {
-    const p = site.plant, t = 0.12, y = G + 0.008;
-    b.place(0, 0, 0, 0).paint("#f3ead6");
-    b.box(p.x0, G, p.z0, p.x1, y, p.z0 + t).box(p.x0, G, p.z1 - t, p.x1, y, p.z1);
-    b.box(p.x0, G, p.z0, p.x0 + t, y, p.z1).box(p.x1 - t, G, p.z0, p.x1, y, p.z1);
-    const s = site.sign;
-    b.place(s.x, G + s.y, s.z, s.yaw);
-    b.paint(CONTAINER[site.tone]).box(-0.95, -1.05, -0.1, 0.95, 1.05, 0);
-    b.paint("#f8f3e6");
-    const line = (x0, y0, x1, y1) => b.limb([x0, y0, -0.12], [x1, y1, -0.12], 0.06, 0.24);
-    if (name === "A") {
-      line(-0.56, -0.75, -0.04, 0.78);
-      line(0.56, -0.75, 0.04, 0.78);
-      line(-0.36, -0.28, 0.36, -0.28);
-    } else {
-      line(-0.42, -0.75, -0.42, 0.75);
-      for (const h of [-0.64, 0.04, 0.64]) line(-0.42, h, 0.3, h);
-      line(0.42, -0.52, 0.42, -0.1);
-      line(0.36, 0.14, 0.36, 0.52);
-    }
-    b.place(0, 0, 0, 0);
-  }
 
   // Strings of small flags across the lanes.
   function flags(b, [x0, z0, x1, z1], y) {
@@ -220,16 +161,5 @@
     for (const [x, z, h] of [[-W - 3, 38, 11], [-W - 4, 18, 10], [W + 3, 22, 11], [W + 4, 46, 10], [-12, D + 3, 11], [6, D + 4, 10], [-20, -3, 10], [16, -3, 11]]) palm(b, x, z, h, x + z);
   }
 
-  function harbour(level) {
-    const b = new Builder();
-    ground(b, level);
-    houses(b, level);
-    for (const s of level.boxes) if (PROPS[s.kind]) PROPS[s.kind](b, s);
-    for (const [name, site] of Object.entries(level.data.sites)) siteMarks(b, name, site);
-    level.data.flags.forEach((line) => flags(b, line, 4.4));
-    horizon(b, level);
-    return b.data;
-  }
-
-  AT.models.harbour = harbour;
+  AT.looks.harbour = { light: "day", zones: TOWN, zoneAt: part, tones: CONTAINER, facade, crown: roof, props: PROPS, string: flags, horizon };
 })(globalThis);

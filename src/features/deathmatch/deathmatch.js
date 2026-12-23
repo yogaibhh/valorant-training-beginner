@@ -74,28 +74,29 @@
       const { sites, reinforcements, attackers } = this.map.data;
       const all = [[attackers.x, attackers.z], ...reinforcements];
       for (const s of Object.values(sites)) all.push([s.guard.x, s.guard.z], ...s.retake, ...s.routes.flat(), ...s.spots.filter((p) => !p[2]));
-      this.spots = all.map(([x, z]) => [x, z]);
+      // With the height of the ground there: parts of a map can be raised.
+      this.spots = all.map(([x, z]) => [x, z, this.map.groundAt(x, z, this.map.nav.nearest(x, z).y)]);
     }
 
     // Far from everyone, and out of their sight if possible.
     _spawnPoint(who) {
       const others = this.fighters.filter((f) => f !== who && f.alive);
       let best = null, most = -1;
-      for (const [x, z] of shuffle(this.spots, this.rand).slice(0, 12)) {
+      for (const [x, z, y] of shuffle(this.spots, this.rand).slice(0, 12)) {
         const near = others.reduce((m, f) => Math.min(m, Math.hypot(f.x - x, f.z - z)), 40);
-        const seen = others.some((f) => Math.hypot(f.x - x, f.z - z) < 30 && this.sees(f, { x, z, y: 0 }));
+        const seen = others.some((f) => Math.hypot(f.x - x, f.z - z) < 30 && this.sees(f, { x, z, y }));
         const score = near - (seen ? 25 : 0) + 30;
-        if (score > most) [best, most] = [[x, z], score];
+        if (score > most) [best, most] = [[x, z, y], score];
       }
       return best;
     }
 
     _enter(f, now) {
-      const [x, z] = this._spawnPoint(f);
+      const [x, z, y] = this._spawnPoint(f);
       f.alive = true;
       f.safeUntil = now + SAFE;
-      if (!f.you) return f.enter(x, z, now);
-      this.walker.placeAt(x, z, 0);
+      if (!f.you) return f.enter(x, z, y, now);
+      this.walker.placeAt(x, z, y);
       this.hp = HEALTH;
       this.pauseUntil = null;
       this.replay = null;
@@ -343,7 +344,7 @@
     summary() {
       const share = (n, of) => (of ? n / of : 0);
       return {
-        kind: "deathmatch", level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
+        kind: "deathmatch", map: this.range.level.data.id, level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
         shots: this.triggers, landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed), onMove: share(this.running, this.triggers),
         used: this.used, best: this.best, minutes: this.time / 60, falls: this.falls, behind: share(this.falls.filter((f) => f.behind).length, this.falls.length), why: this.falls.filter((f) => f.why).map((f) => f.why),
         guns: Object.entries(this.byGun).sort((a, b) => b[1] - a[1]), board: this.board.map(({ name, kills, deaths, you }) => ({ name, kills, deaths, you: Boolean(you) })),

@@ -1,15 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert");
 for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/training/drills", "features/training/walker", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
-  "features/duel/fight-drill", "features/maps/dermaga.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch"]) require(`../src/${f}.js`);
+  "features/duel/fight-drill", "features/maps/dermaga.data", "features/maps/lereng.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch"]) require(`../src/${f}.js`);
 const { math, Range, world, deathmatch, recoil, level: getLevel } = globalThis.AT;
 const DT = 1 / 60;
 const map = getLevel("dermaga");
 const ARMS = { primary: "vandal", sidearm: "ghost" };
 
-function match({ seed = 1, level = 1, bots = 9, length = "quick", player = null, watch = null } = {}) {
+function match({ seed = 1, level = 1, bots = 9, length = "quick", player = null, watch = null, mapId = "dermaga" } = {}) {
   const r = new Range(0.2), rand = math.rng(seed);
-  const d = new deathmatch.DeathmatchDrill(r, rand, ARMS, level, "dermaga", { bots, length });
+  const d = new deathmatch.DeathmatchDrill(r, rand, ARMS, level, mapId, { bots, length });
   let now = 0;
   for (let n = 0; !d.done && n < 60 * 560; n++) {
     now += DT;
@@ -49,7 +49,7 @@ function runner({ delay = 0.75, error = 1.1, skills = false } = {}) {
     }
     if (!path.length) {
       const [x, z] = d.spots[Math.floor(rand() * d.spots.length)];
-      path = map.nav.route(r.eyeX, r.eyeZ, x, z);
+      path = r.level.nav.route(r.eyeX, r.eyeZ, x, z);
     }
     if (!path.length) return;
     const [x, z] = path[0];
@@ -166,3 +166,21 @@ test("reaching the goal ends the match, and abilities come back", () => {
   assert.equal(deathmatch.levelAfter({ ...s, deaths: 30 }), 2);
   assert.equal(deathmatch.levelAfter({ ...s, level: 3, place: 7 }), 2);
 });
+
+test("deathmatch works on the hillside too", () => {
+  let high = 0, inside = 0, floating = 0, all = 0;
+  const { d, s } = match({ mapId: "lereng", seed: 3, level: 4, player: runner({ delay: 0.5 }), watch: (g) => {
+    for (const f of g.rivals) if (f.alive) {
+      all++;
+      if (f.y > 1.6) high++;
+      if (Math.abs(g.range.level.groundAt(f.x, f.z, f.y) - f.y) > 0.35) floating++;
+      if (insideWall(g.range.level, f)) inside++;
+    }
+  } });
+  assert.equal(s.map, "lereng");
+  assert.ok(s.kills > 3 && d.rivals.some((r) => r.kills > 3), `you ${s.kills}`);
+  assert.ok(high > 300, "bots use the terrace");
+  assert.equal(inside, 0, "nobody walks through walls");
+  assert.ok(floating < all * 0.002, `${floating} of ${all} frames in the air`);
+});
+const insideWall = (level, f) => level.boxes.some((o) => f.x > o.x0 && f.x < o.x1 && f.z > o.z0 && f.z < o.z1 && f.y + 1 > o.y0 && f.y + 0.4 < o.y1);

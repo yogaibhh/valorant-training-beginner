@@ -187,6 +187,21 @@
     };
   }
 
+  // The yard with its panels, for code that expects a map to look through.
+  // panels: like range.walls, but measured from the middle of the yard.
+  const yardLevel = (panels) => ({
+    panels,
+    ray(o, d) {
+      let best = Infinity;
+      for (const w of panels) {
+        const t = (w.z - o.z) / d.z;
+        if (t > 0 && t < best && Math.abs(o.x + d.x * t - w.x) < w.half && o.y + d.y * t < w.top - FLOOR) best = t;
+      }
+      return best;
+    },
+  });
+
   AT.Range = Range;
+  AT.yardLevel = yardLevel;
   AT.world = { FLOOR, HEAD_R, headY, headRadius, makeBot };
 })(globalThis);
