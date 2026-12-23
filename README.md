@@ -119,7 +119,9 @@ Scores live in your browser. Use **Save to file** for a backup, and **Load a fil
 
 ## Getting started
 
-There is nothing to install. Open `index.html` in Edge or Chrome.
+**[Play it in your browser](https://yogaibhh.github.io/valorant-training-beginner/)** on a computer with a mouse, in Edge or Chrome.
+
+To run your own copy there is nothing to install: open `index.html`. Scores belong to the address you play on. To move them, use Backup in the Progress tab.
 
 To run it on localhost instead:
 

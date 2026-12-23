@@ -20,6 +20,10 @@
 .tabs button:hover::after { transform: scaleX(.35); }
 .tabs [aria-current]::after { transform: scaleX(1) !important; }
 .alert { margin: 24px 32px 0; padding: 14px 18px; background: var(--red-fill); color: #fff; }
+/* Phones and tablets without a mouse. */
+.no-mouse { display: none; }
+@media not all and (any-pointer: fine) { .no-mouse { display: block; } }
+.about { position: relative; padding: 16px 32px; font-size: 14px; color: var(--soft); background: #0f1923e6; }
 
 .tab { max-width: 1280px; margin: 0 auto; padding: 36px 32px 64px; }
 .tab > *, .lobby-side > * { animation: rise .42s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -113,7 +117,7 @@ dd { font: 600 17px/1.4 var(--display); text-align: right; }
 
 @media (max-width: 1060px) {
   .columns, .lobby { grid-template-columns: 1fr; }
-  .loadout { justify-self: start; }
+  .loadout { position: static; justify-self: start; }
   .armory { grid-template-columns: 1fr; }
   .gun-detail { display: none; }
 }
@@ -123,6 +127,8 @@ dd { font: 600 17px/1.4 var(--display); text-align: right; }
   .tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; }
   .tabs button { height: 48px; padding: 0 14px; font-size: 19px; }
   .tab { padding: 24px 16px 48px; }
+  .alert { margin: 16px 16px 0; }
+  .about { padding: 16px; }
   .shop { grid-template-columns: 1fr 1fr; }
   .drills li, .wide li { grid-template-columns: 1fr auto; }
   .drills .drill-icon, .drills .spark { display: none; }
