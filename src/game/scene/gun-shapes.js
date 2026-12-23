@@ -37,6 +37,25 @@
     odin: { hold: 32, parts: [r(DARK, 6.4, -12, 0.8, 28, 11), r(LIGHT, 6.6, -6, 5.6, 14, 8), r(MID, 5.6, 28, 2.4, 52, 9.8), r(DARK, 3.4, 52, 4.4, 80, 8), r(MID, 5, 76, 3.4, 86, 9), r(MID, 10, 4, -13, 22, 0.8), r(RED, 10.1, 6, -7, 20, -5.6), grip(), r(DARK, 4.6, -34, -2, -12, 9.6), r(DARK, 1.8, 6, 14.4, 30, 16), r(DARK, 1.8, 6, 11, 8, 16), r(DARK, 1.8, 28, 11, 30, 16), ...guard] },
   };
 
+  // Parts that move on their own, by index. load: how it is reloaded.
+  // cycle: what the hands do after every shot. grip: trigger hand further forward.
+  const WORKS = {
+    classic: { slide: [0, 4] }, ghost: { slide: [0] }, bandit: { slide: [0, 1, 5] }, frenzy: { slide: [1], mag: [4] },
+    sheriff: { mag: [2], load: "cylinder" }, shorty: { pump: [3], load: "shells", cycle: "pump" }, bucky: { pump: [3], load: "shells", cycle: "pump" },
+    judge: { mag: [3] }, stinger: { mag: [5] }, spectre: { mag: [5] }, bulldog: { mag: [4], grip: 6 }, guardian: { mag: [4] }, phantom: { mag: [5] }, vandal: { mag: [7, 8] }, warden: { mag: [5] },
+    marshal: { pump: [4, 5, 6], load: "shells", cycle: "lever" }, outlaw: { load: "shells" }, operator: { mag: [4], cycle: "bolt" }, ares: { mag: [4, 5] }, odin: { mag: [5, 6] },
+  };
+  for (const [id, works] of Object.entries(WORKS)) Object.assign(SHAPES[id], { load: "mag" }, works);
+
+  // Lowest point of the gun at this distance along the barrel.
+  function underside(shape, x) {
+    const low = shape.parts.filter(([, , ...p]) => {
+      const xs = p.filter((_, i) => i % 2 === 0);
+      return Math.min(...xs) <= x && Math.max(...xs) >= x;
+    }).map(([, , ...p]) => Math.min(...p.filter((_, i) => i % 2)));
+    return low.length ? Math.min(...low) : 0;
+  }
+
   function bounds(shape) {
     const xs = [], ys = [];
     shape.parts.forEach(([, , ...p]) => p.forEach((v, i) => (i % 2 ? ys : xs).push(v)));
@@ -62,5 +81,5 @@
       })));
   }
 
-  AT.guns = { SHAPES, bounds, muzzle, icon };
+  AT.guns = { SHAPES, bounds, muzzle, underside, icon };
 })(globalThis);

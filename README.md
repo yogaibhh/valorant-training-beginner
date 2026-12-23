@@ -64,6 +64,14 @@ Everyone against everyone, on either map. The bots hunt each other as much as th
 
 Bots use flash, smoke, fire, dash and heal, but not scan or the barricade.
 
+## Movement you can read
+
+![Reloading, and bots moving](docs/movement.jpg)
+
+- **Your hands:** the gun sways and drops as you run, turn, jump and land. Hands swap the magazine, pull the bolt, pump shotguns, load the Sheriff, throw abilities and work on the spike.
+- **Bots:** they plant their feet, lean into a run, turn their hips when they sidestep, aim, kick with every shot, flinch, reload, throw, cover their eyes when flashed and fall over.
+- **Fair hits:** the head you see is always exactly the head you can hit. The crosshair and recoil are not affected by any of this.
+
 ## Bot levels
 
 Duels, map rounds and deathmatch each have a bot level from 1 (easy) to 10 (brutal). You can pick it yourself, and it moves with your results. A perfect set or a clear deathmatch win skips a level. Higher levels react faster, aim better and run faster. On the map they also sidestep from level 2, and hunt you after you shoot from level 3.
@@ -182,7 +190,7 @@ src/
   core/            maths, storage, mouse input
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
-    scene/         3D models, shaders, effects, the gun in hand
+    scene/         3D models, shaders, effects, hands and body movement
   features/        one folder per feature: duel, recoil, training, maps, deathmatch, recap, economy, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests

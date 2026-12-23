@@ -49,6 +49,8 @@
 
     update(dt, now) {
       const { game } = this;
+      this.bot.alert = Boolean(this.target) || (this.arrived && now - this.lostAt < 3);
+      this.bot.blind = now < this.blindUntil;
       if (this.healing > 0) {
         const part = Math.min(this.healing, 20 * dt);
         this.healing -= part;
@@ -160,6 +162,7 @@
       this.burst = (this.burst + 1) % 4;
       this.nextShot = now + (w.auto && this.burst ? 1 / w.rate : Math.max(1 / w.rate, this.gap));
       game.fired(this, now);
+      this.bot.shots = (this.bot.shots || 0) + 1;
       const far = Math.hypot(t.x - this.x, t.z - this.z), shotgun = w.category === "Shotgun";
       const reach = shotgun ? (far < 7 ? 1.6 : far < 12 ? 0.6 : 0.15) : Math.min(1, 1.25 - far / 45) * (w.auto ? 1 : 1.35);
       if (rand() >= this.aim * reach * (t.moving ? this.tracking : 1) * (this.strafing ? 0.45 : 1)) return;
@@ -170,6 +173,8 @@
     _reload(now) {
       this.ammo = this.weapon.mag;
       this.nextShot = Math.max(this.nextShot, now + this.weapon.reload);
+      this.bot.reloads = (this.bot.reloads || 0) + 1;
+      this.bot.reloadTime = this.weapon.reload;
     }
 
     // Someone hit it, so it turns around.
@@ -232,6 +237,7 @@
       if (far < 6 || far > 24) return;
       const on = (k) => ({ x: this.x + (goal.x - this.x) * k, z: this.z + (goal.z - this.z) * k });
       const pick = rand();
+      this.bot.throws = (this.bot.throws || 0) + 1;
       if (pick < 0.5) belt.throwFlash({ x: this.x, y: this.y + 1.7, z: this.z }, { ...on(0.7), y: 2.3 }, 0.85, now, false, this);
       else if (pick < 0.75 && !t) belt.lob("fire", this, on(1), now);
       else belt.lob("smoke", this, on(0.6), now);

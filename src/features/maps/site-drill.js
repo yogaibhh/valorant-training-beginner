@@ -73,6 +73,7 @@
     }
 
     endRound(won, text, now, pause = 1.8) {
+      this.range.busy = false;
       this.spent += this.belt.kit.slots.reduce((n, [, most]) => n + most, 0) - this.belt.left;
       super.endRound(won, text, now, pause);
       this.enemies = [];
@@ -174,6 +175,7 @@
     fight(dt, now) {
       const { range, belt } = this;
       this._sync();
+      range.busy = this.using > 0;
       belt.step(dt, now);
       this.box.frame(now, range, this.walker, this.enemies);
       let watching = 0;
@@ -182,6 +184,9 @@
         if (visible) e.lastSeen = now;
         if (seen) watching++;
         e.bot.revealed = !visible && now < e.shownUntil;
+        e.bot.alert = seen || e.arrived || now - e.lastSeen < 1.5;
+        e.bot.blind = now < e.blindUntil;
+        e.bot.busy = e.arrived && e.busy > 0 && !seen;
         const walking = e.advance(seen, dt, now, (t) => belt.batter(t));
         const moving = walking || (seen && this.level >= STRAFE_LEVEL && e.sidestep(dt, this.rand));
         this._work(e, seen, moving, dt, now);
@@ -220,6 +225,7 @@
       const p = this.spike || middle(this.site.plant), far = Math.hypot(p.x - e.x, p.z - e.z);
       if (far > 13 || Math.hypot(this.range.eyeX - p.x, this.range.eyeZ - p.z) > 11) return;
       this.flashed = true;
+      e.bot.throws = (e.bot.throws || 0) + 1;
       this.belt.throwFlash({ x: e.x, y: e.y + 1.7, z: e.z }, { x: p.x, y: 2.4, z: p.z }, 0.95, now, false);
     }
 

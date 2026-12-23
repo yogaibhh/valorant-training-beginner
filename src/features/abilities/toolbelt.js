@@ -53,6 +53,7 @@
       if (!this.charges[slot]) return false;
       const [id] = this.kit.slots[slot];
       if (!this[`_${id}`](now)) return false;
+      this.host.range.act = { id }; // for the hands
       if (!this.endless) this.charges[slot]--;
       this.readyAt = now + PAUSE;
       return true;
@@ -113,7 +114,7 @@
       const { range } = this.host, to = this._ground(reach);
       if (!to) return false;
       const from = { x: range.eyeX, y: range.eyeY + EYE - 0.2, z: range.eyeZ };
-      this.thrown.push({ from, to, start: now, at: now + fly, land: (when) => land(to, when) });
+      this.thrown.push({ from, to, start: now, at: now + fly, mine: true, land: (when) => land(to, when) });
       this.host.noise("throwing", to);
       return true;
     }
@@ -239,8 +240,8 @@
         const t = clamp((now - o.start) / (o.at - o.start), 0, 1), arc = 1.4 * t * (1 - t);
         return { x: o.from.x + (o.to.x - o.from.x) * t, y: o.from.y + (o.to.y - o.from.y) * t + arc, z: o.from.z + (o.to.z - o.from.z) * t };
       };
-      range.scene = { now, smokes: this.smokes, fires: this.fires, scans: this.scans, wall: this.wall, packs: this.host.packs || [], thrown: this.thrown.map(fly), spike: this.boom ? null : this.host.spike || null, boom: this.boom };
-      const seen = this.orbs.map(fly).map((o) => ({ x: o.x - range.eyeX, y: o.y + FLOOR, z: o.z - range.eyeZ }));
+      range.scene = { now, smokes: this.smokes, fires: this.fires, scans: this.scans, wall: this.wall, packs: this.host.packs || [], thrown: this.thrown.filter((o) => !o.mine || now - o.start > 0.1).map(fly), spike: this.boom ? null : this.host.spike || null, boom: this.boom };
+      const seen = this.orbs.filter((o) => !o.mine || now - o.start > 0.1).map(fly).map((o) => ({ x: o.x - range.eyeX, y: o.y + FLOOR, z: o.z - range.eyeZ }));
       range.orb = seen[0] || null;
       range.moreOrbs = seen.slice(1);
     }

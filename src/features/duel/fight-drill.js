@@ -76,6 +76,7 @@
       for (const t of traces) {
         this.range.marks.push(Object.assign({ hit: Boolean(t.zone) }, t.point));
         if (!t.zone) continue;
+        t.bot.hits = (t.bot.hits || 0) + 1;
         this.wound(t.bot, damageAt(this.weapon, Math.hypot(t.bot.x, t.bot.z), t.zone), now, t.zone);
         best = t.zone === "head" ? "head" : best || "body";
       }
@@ -114,6 +115,7 @@
       m.burst = (m.burst + 1) % 4;
       m.nextShot = now + (m.burst ? 0.103 : ramp(this.level, 0.45, 0.28));
       this.heard = bot;
+      bot.shots = (bot.shots || 0) + 1;
       if (this.box) this.box.enemyShot(bot, now);
       const chance = this.aim * (1 - 0.5 * Math.min(1, this.walker.share)) * (moving ? 0.3 : 1);
       if (this.rand() >= chance) return false;

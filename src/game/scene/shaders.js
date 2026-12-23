@@ -24,6 +24,9 @@
         vec4 tip = uView * vec4(world.xyz + mat3(uModel) * aOut * 0.05, 1.0);
         vec2 push = tip.xy / tip.w - gl_Position.xy / gl_Position.w;
         gl_Position.xy += normalize(push / uOutline.yz + 1e-6) * uOutline.x * uOutline.yz * gl_Position.w;
+        // Held a little further away, so only the edge of the whole body shows.
+        vec4 back = uView * vec4(world.xyz + normalize(world.xyz) * 0.2, 1.0);
+        gl_Position.z = back.z / back.w * gl_Position.w;
       }
     }`;
 

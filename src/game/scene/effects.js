@@ -36,7 +36,10 @@
       const justHit = now - this.lastHit < 0.15;
       for (const old of this.bots) {
         if (range.bots.includes(old.bot) || !(justHit || old.bot.down)) continue;
-        this.fallen.push(Object.assign({ age: 0 }, old));
+        // Shot by you: away from you. Otherwise backwards.
+        const flat = Math.hypot(old.x - eyeX, old.z - eyeZ) || 1, back = ((old.bot.looking || 0) * Math.PI) / 180;
+        const push = justHit ? [(old.x - eyeX) / flat, 0, (old.z - eyeZ) / flat] : [-Math.sin(back), 0, -Math.cos(back)];
+        this.fallen.push(Object.assign({ age: 0, push }, old));
         this.burst(old.x, old.y - 0.2, old.z, [1, 0.27, 0.33], 14, 2.6);
       }
       this.bots = range.bots.map((bot) => ({ bot, x: bot.x + eyeX, y: AT.world.headY(bot), z: bot.z + eyeZ, feet: bot.feet }));
@@ -51,7 +54,7 @@
       this.fallen.forEach((f) => (f.age += dt));
       this.sparks = this.sparks.filter((s) => s.age < s.life);
       this.tracers = this.tracers.filter((t) => t.age < 0.08);
-      this.fallen = this.fallen.filter((f) => f.age < 0.28);
+      this.fallen = this.fallen.filter((f) => f.age < AT.rig.GONE);
     }
   }
 

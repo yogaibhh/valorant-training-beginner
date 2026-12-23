@@ -182,6 +182,7 @@
       victim.hp -= damage;
       if (victim.you) this.range.hurt = 1;
       else victim.alarm(by, now);
+      if (!victim.you && by !== this.me) victim.bot.hits = (victim.bot.hits || 0) + 1;
       if (victim.hp <= 0) this._down(victim, by, how, now);
     }
 

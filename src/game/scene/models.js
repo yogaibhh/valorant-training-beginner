@@ -1,10 +1,9 @@
-// The courtyard, the bot, the guns and the small props, as meshes.
+// The courtyard, the guns and the small props, as meshes.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { Builder } = AT.mesh;
   const { rng, between } = AT.math;
   const FLOOR = AT.world.FLOOR;
-  const HEAD = AT.world.HEAD_R;
   const SIDES = 24;
   const WALL = 24; // metres from the middle to the wall
 
@@ -64,55 +63,23 @@
     return b.data;
   }
 
-  // Origin at the centre of the head, facing local +z. The head ball matches
-  // the hitbox exactly, the body stays inside its half width of 0.22.
-  function botBody() {
-    const b = new Builder();
-    b.paint("#ff4655").ball(0, 0, 0, HEAD, HEAD, HEAD);
-    b.paint("#0d141b", "metal").box(-0.09, -0.035, 0.07, 0.09, 0.035, 0.134);
-    b.paint("#ffd6c9", "glow").box(-0.06, -0.01, 0.13, 0.06, 0.01, 0.14);
-    b.paint("#1a242d").box(-0.05, -0.2, -0.05, 0.05, -0.1, 0.05);
-    b.paint("#2c3a46", "metal").prism([[-0.2, -0.2], [0.2, -0.2], [0.21, -0.34], [0.15, -0.6], [-0.15, -0.6], [-0.21, -0.34]], -0.1, 0.11);
-    b.paint("#ff4655").prism([[-0.1, -0.25], [0.1, -0.25], [0, -0.38]], 0.11, 0.125);
-    b.paint("#18222b").box(-0.14, -0.78, -0.09, 0.14, -0.6, 0.09);
-    b.paint("#ece8e1").box(-0.145, -0.66, -0.095, 0.145, -0.63, 0.095);
-    b.paint("#36474f", "metal").limb([-0.2, -0.24, 0], [-0.16, -0.46, 0.12], 0.08, 0.08).limb([-0.16, -0.46, 0.12], [-0.02, -0.4, 0.26], 0.07, 0.07);
-    b.limb([0.2, -0.24, 0], [0.18, -0.46, 0.1], 0.08, 0.08).limb([0.18, -0.46, 0.1], [0.07, -0.42, 0.2], 0.07, 0.07);
-    b.paint("#10181f", "metal").box(-0.02, -0.43, 0.08, 0.03, -0.34, 0.5).box(-0.012, -0.5, 0.2, 0.022, -0.43, 0.27);
-    return b.data;
-  }
-
-  // One leg, one metre tall from hip (0) to sole (-1), stretched to fit.
-  function botLeg() {
-    const b = new Builder();
-    b.paint("#22303a", "metal").box(-0.06, -0.52, -0.07, 0.06, 0, 0.07);
-    b.paint("#ece8e1").box(-0.055, -0.56, 0.02, 0.055, -0.46, 0.085);
-    b.paint("#1a242d", "metal").box(-0.05, -0.92, -0.055, 0.05, -0.52, 0.055);
-    b.paint("#0f171e").box(-0.06, -1, -0.07, 0.06, -0.92, 0.12);
-    return b.data;
-  }
-
   const TONE = [["#232c35", "metal"], ["#5b6873", "metal"], ["#d9d3c6", "metal"], ["#ff4655", "plain"], ["#7fd4e6", "glow"]];
 
-  // The gun, with both arms when it is held. x runs along the barrel, y up, z to the player's right.
-  function gun(id, inHands) {
+  // A gun, or one of its moving parts: "slide", "mag" or "pump". "frame" is
+  // everything that stays put. x runs along the barrel, y up, z to the right.
+  const CLIP = [0, 2.2, -4.4, 2, 0, 2, -2.8, -9.4, -7.4, -9]; // slides out of a pistol grip
+  function gun(id, piece = "all") {
     const shape = AT.guns.SHAPES[id];
+    const moving = [...(shape.slide || []), ...(shape.mag || []), ...(shape.pump || [])];
+    let parts = shape.parts;
+    if (piece === "frame") parts = parts.filter((_, i) => !moving.includes(i));
+    else if (piece !== "all") parts = shape[piece] ? shape[piece].map((i) => parts[i]) : piece === "mag" ? [CLIP] : [];
     const b = new Builder();
-    for (const [tone, width, ...p] of shape.parts) {
+    for (const [tone, width, ...p] of parts) {
       const outline = [];
       for (let i = 0; i < p.length; i += 2) outline.push([p[i] / 100, p[i + 1] / 100]);
       b.paint(...TONE[tone]).bevelled(outline, width / 100, 0.006);
     }
-    if (!inHands) return b.data;
-    const arm = (hand, elbow) => {
-      b.paint("#e3ddd0").limb([hand[0] - 0.03, hand[1], hand[2]], [hand[0] + 0.045, hand[1] + 0.01, hand[2]], 0.07, 0.075);
-      const wrist = hand.map((v, i) => v + (elbow[i] - v) * 0.12);
-      b.paint("#ff4655").limb(wrist, hand.map((v, i) => v + (elbow[i] - v) * 0.18), 0.078, 0.078);
-      b.paint("#1d2a35").limb(hand.map((v, i) => v + (elbow[i] - v) * 0.18), elbow, 0.085, 0.09);
-    };
-    arm([-0.035, -0.035, 0.005], [-0.42, -0.24, 0.13]);
-    if (shape.hold > 4) arm([shape.hold / 100, 0.01, -0.015], [-0.2, -0.3, -0.26]);
-    else arm([-0.02, -0.055, -0.03], [-0.36, -0.3, -0.24]);
     return b.data;
   }
 
@@ -146,5 +113,5 @@
     return b.data;
   };
 
-  AT.models = { flare, courtyard, botBody, botLeg, gun, cube, barrier, disc, orb };
+  AT.models = { flare, courtyard, gun, cube, barrier, disc, orb };
 })(globalThis);

@@ -66,7 +66,8 @@
     if (job.slide) return null;
     const id = (job.drill && job.drill.weapon && job.drill.weapon.id) || job.set.gun || AT.store.data.mainGun;
     const g = job.drill && job.drill.gun;
-    return { id, quiet: QUIET.includes(id), reloading: Boolean(g && g.reloadAt !== null), scoped: Boolean(g && g.scoped) };
+    return { id, quiet: QUIET.includes(id), reloading: Boolean(g && g.reloadAt !== null), scoped: Boolean(g && g.scoped),
+      reload: g && g.reloadAt !== null ? AT.math.clamp(1 - (g.reloadAt - job.clock) / g.weapon.reload, 0.001, 1) : undefined };
   }
 
   function gunFeedback(result, before) {
