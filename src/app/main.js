@@ -90,7 +90,7 @@
     $("play-about").textContent = `${warm.minutes} minutes before you queue: ${warmupPage.contents()}.`;
     $("program").replaceChildren(...program.STEPS.map((s) => {
       const isDone = done.includes(s.id);
-      const about = s.about || (s.id === "warmup" ? "Seven short drills, ending with duels." : `Focus: ${focusToday(today)}`);
+      const about = s.about || (s.id === "warmup" ? "Seven short drills, then two rounds on the map." : `Focus: ${focusToday(today)}`);
       const button = s.inGame
         ? h("button", { class: "quiet", "aria-pressed": String(isDone), onclick: () => tick(s.id, !isDone) }, isDone ? "Undo" : "Mark done")
         : h("button", { class: "quiet", onclick: start[s.id] }, isDone ? "Again" : "Start");

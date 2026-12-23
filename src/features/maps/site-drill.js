@@ -18,10 +18,12 @@
   const rotators = (level) => (level <= 5 ? 1 : 2);
   const middle = (p) => ({ x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2 });
 
+  // `mode` is one mode for six rounds, or a list with a mode for each round.
   class SiteDrill extends FightDrill {
     constructor(range, rand, weapon, level, mode, mapId, kit) {
-      super(range, rand, weapon, level, ROUNDS);
-      this.mode = mode;
+      const modes = Array.isArray(mode) ? mode : Array(ROUNDS).fill(mode);
+      super(range, rand, weapon, level, modes.length);
+      this.modes = modes;
       this.map = range.level = AT.level(mapId);
       this.order = shuffle(["A", "B", "A", "B", "A", "B"], rand);
       Object.assign(this, { kills: 0, deaths: [], enemies: [], crossfires: 0, spent: 0, given: 0, noises: [], spike: null });
@@ -51,6 +53,7 @@
     startRound(now) {
       const { rand, range } = this;
       this.freshRound(now);
+      this.mode = this.modes[this.round - 1];
       this.siteName = this.order[this.round - 1];
       this.site = this.map.data.sites[this.siteName];
       Object.assign(this, { spike: null, using: 0, usingUntil: 0, flashed: false, enemies: [] });
@@ -321,7 +324,7 @@
     }
 
     get progress() {
-      return `Round ${Math.min(ROUNDS, this.round)} of ${ROUNDS}`;
+      return `Round ${Math.min(this.rounds, this.round)} of ${this.rounds}`;
     }
 
     // Shown under the minimap.
@@ -350,7 +353,7 @@
       }
       const worst = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
       return Object.assign(this.shares(), {
-        kind: "site", mode: this.mode, map: this.map.data.id, kit: this.belt.kit.id, kills: this.kills, deaths: this.deaths, crossfires: this.crossfires, lost,
+        kind: "site", mode: this.modes.every((m) => m === this.mode) ? this.mode : "mixed", map: this.map.data.id, kit: this.belt.kit.id, kills: this.kills, deaths: this.deaths, crossfires: this.crossfires, lost,
         abilities: this.given ? this.spent / this.given : 0, worst: worst ? { place: worst[0], times: worst[1] } : null,
       });
     }
@@ -399,19 +402,22 @@
   const MODE_TIP = {
     attack: ["Clean entries. Keep checking the same corners in the same order.", "Clear the closest corner first, then the far ones, and only then plant."],
     defend: ["Good hold. Now try it from a new spot each round.", "Shoot, then change position. A bot that lost you has to find you again."],
+    mixed: ["Both rounds won. Do the same with your team.", "Use an ability first, then step out, and keep an eye on the clock."],
     retake: ["Strong retakes. Try the other role and see how it changes the way in.", "Take the site back first. Start the defuse only when nobody can see the spike."],
   };
 
   function advice(s) {
     const late = (s.lost.exploded || 0) + (s.lost.time || 0);
-    if (late > 1) return "The clock beat you more than once. A defuse takes 7 seconds, so go in while at least 15 are left.";
-    if ((s.lost.defused || 0) > 1) return "They defused while you were away. After planting, stay where you can see the spike and listen for the defuse.";
-    if (s.crossfires > 1) return `${s.crossfires} times, two or more bots could see you at once. Lean out a little at a time so each step opens one new angle${s.kit === "controller" ? ", or smoke one side" : ""}.`;
-    if (s.abilities < 0.3 && s.wins < 5) return "You kept most of your abilities. Use one before you step out, not after you are hit.";
+    const often = s.rounds > 2 ? 2 : 1; // in a short set, once already says something
+    const good = s.wins / s.rounds >= 0.8;
+    if (late >= often) return "The clock beat you. A defuse takes 7 seconds, so go in while at least 15 are left.";
+    if ((s.lost.defused || 0) >= often) return "They defused while you were away. After planting, stay where you can see the spike and listen for the defuse.";
+    if (s.crossfires >= often) return `${s.crossfires > 1 ? `${s.crossfires} times` : "Once"}, two or more bots could see you at once. Lean out a little at a time so each step opens one new angle${s.kit === "controller" ? ", or smoke one side" : ""}.`;
+    if (s.abilities < 0.3 && !good) return "You kept most of your abilities. Use one before you step out, not after you are hit.";
     if (s.worst && s.worst.times > 1) return `${s.worst.place} got you ${s.worst.times} times. Aim there before you step out.`;
     if (s.onMove > 0.3) return "Many shots went off while you were moving. Stop first, then click.";
-    if (s.headshots < 0.25) return "Most hits were body shots. Keep the crosshair on the dark line on the walls, that is head height.";
-    return MODE_TIP[s.mode][s.wins >= 5 ? 0 : 1];
+    if (s.landed > 0 && s.headshots < 0.25) return "Most hits were body shots. Keep the crosshair on the dark line on the walls, that is head height.";
+    return MODE_TIP[s.mode][good ? 0 : 1];
   }
 
   AT.site = { SiteDrill, WalkDrill, overlook, ROUNDS, nextLevel, value, format, advice };

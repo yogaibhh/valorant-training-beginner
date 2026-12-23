@@ -132,3 +132,5 @@ dd { font: 600 17px/1.4 var(--display); text-align: right; }
   .setup .fact { grid-row: auto; }
   .fact.wide { grid-column: 1 / -1; }
 }
+
+details section + section { margin-top: 40px; }

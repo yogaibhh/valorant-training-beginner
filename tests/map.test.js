@@ -149,7 +149,7 @@ function play(mode, level, { seed = 1, delay = 0.35, idle = false, kit = "contro
       round = d.round;
       had = d.spike;
       const zone = d.site.routes[0][d.site.routes[0].length - 1];
-      const to = mode === "attack" ? (d.spike ? null : zone) : d.spike ? [d.spike.x, d.spike.z] : null;
+      const to = d.mode === "attack" ? (d.spike ? null : zone) : d.spike ? [d.spike.x, d.spike.z] : null;
       path = to ? map.nav.route(r.eyeX, r.eyeZ, ...to) : [];
     }
     const target = r.bots.find((b) => r.canSee(b));
@@ -161,7 +161,7 @@ function play(mode, level, { seed = 1, delay = 0.35, idle = false, kit = "contro
         if (Math.hypot(x - r.eyeX, z - r.eyeZ) < 0.35) path.shift();
         point(x - r.eyeX, z - r.eyeZ, 0);
         r.wishAhead = 0.8;
-      } else if (mode === "attack" ? !d.spike : d.spike) r.wantUse = true;
+      } else if (d.mode === "attack" ? !d.spike : d.spike) r.wantUse = true;
       else r.yaw += 3;
     }
     if (use && now > usedAt + 6 && !target) { usedAt = now; d.ability(seed % 2, now); }
@@ -175,6 +175,7 @@ function play(mode, level, { seed = 1, delay = 0.35, idle = false, kit = "contro
     d.release();
   }
   assert.ok(d.done, `${mode} ends`);
+  assert.equal(d.round, d.modes.length);
   return d.summary();
 }
 const average = (mode, level, o) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + play(mode, level, Object.assign({ seed }, o)).wins, 0) / 6;
@@ -337,4 +338,15 @@ test("every role finishes every mode at any level while using abilities", () => 
   }
   assert.ok(spent > 2, `spent ${spent}`);
   assert.equal(map.extra.length, 0, "no barricade left behind");
+});
+
+test("the warm-up plays one round of each mode in a row", () => {
+  for (const modes of [["attack", "retake"], ["defend", "retake"]]) for (let seed = 1; seed < 5; seed++) {
+    const s = play(modes, 2, { seed, use: true });
+    assert.equal(s.mode, "mixed");
+    assert.equal(s.rounds, 2);
+    assert.equal(s.wins + s.deaths.length, 2);
+    assert.ok(siteMode.advice(s));
+  }
+  assert.equal(play("defend", 2, { seed: 3 }).mode, "defend");
 });

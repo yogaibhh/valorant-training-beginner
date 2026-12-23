@@ -4,6 +4,11 @@
   const { store, stage, warmup, drillSets, recoil, recoilPage } = AT;
   const { h, page } = AT.dom;
   const TREND = { up: "Above your usual", down: "Below your usual", same: "As usual" };
+  const BLOCK = { drill: drillSets.drillBlock, duel: drillSets.duelBlock, map: (r) => AT.mapPage.resultBlock(r), gun: recoilPage.resultBlock };
+  const NAME = {
+    drill: (id) => AT.drills.CATALOG[id].name, gun: (id) => `Recoil ${recoil.find(id).name}`,
+    duel: () => "Duel", map: (modes) => `${modes.join(" and ")} on the map`,
+  };
   let app = null;
 
   function startDuel() {
@@ -18,7 +23,8 @@
     const push = (r) => results.push(r);
     const sets = warmup.plan(store.data.history, store.data.mainGun).map((step) =>
       step.kind === "drill" ? drillSets.drillSet(step.id, push)
-        : step.kind === "gun" ? recoilPage.gunSet(step.id, push) : drillSets.duelSet(step.id, push));
+        : step.kind === "gun" ? recoilPage.gunSet(step.id, push)
+          : step.kind === "map" ? AT.mapPage.roundsSet(step.id, push) : drillSets.duelSet(step.id, push));
     stage.run(sets, () => {
       const summaries = {};
       results.forEach((r) => (summaries[r.summary.kind === "spray" ? "spray" : r.id] = r.summary));
@@ -47,7 +53,7 @@
       h("section", null, h("h2", null, "Today's results"),
         h("table", { class: "wide-table" }, h("tr", null, h("th", null, "Drill"), h("th", null, "Score"), h("th", null, "Against your last 5 sessions")), ...results.map(row)),
         h("details", null, h("summary", null, "Show details for each drill"),
-          ...results.map((r) => (r.kind === "drill" ? drillSets.drillBlock(r) : r.kind === "duel" ? drillSets.duelBlock(r) : recoilPage.resultBlock(r))))),
+          ...results.map((r) => BLOCK[r.kind](r)))),
       actions("Warm up again", start));
   }
 
@@ -59,8 +65,7 @@
 
   // What the warm-up holds today, for the home screen.
   function contents() {
-    return warmup.plan(store.data.history, store.data.mainGun).map((s) =>
-      s.kind === "drill" ? AT.drills.CATALOG[s.id].name : s.kind === "gun" ? `Recoil ${recoil.find(s.id).name}` : "Duel").join(", ");
+    return warmup.plan(store.data.history, store.data.mainGun).map((s) => NAME[s.kind](s.id)).join(", ");
   }
 
   AT.warmupPage = { start, startDuel, contents, connect: (handlers) => (app = handlers) };

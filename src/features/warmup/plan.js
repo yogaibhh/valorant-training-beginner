@@ -10,7 +10,10 @@
     return VARIED.reduce((a, b) => (lastPlayed(b) < lastPlayed(a) ? b : a));
   }
 
-  const plan = (history, gun) => [
+  // Two rounds on the map: attack or defend on alternate days, then always a retake.
+  const mapRounds = (date) => [Math.floor(date.getTime() / 864e5) % 2 ? "defend" : "attack", "retake"];
+
+  const plan = (history, gun, date = new Date()) => [
     { kind: "drill", id: "micro" },
     { kind: "drill", id: "flick" },
     { kind: "drill", id: "strafe" },
@@ -18,6 +21,7 @@
     { kind: "gun", id: gun },
     { kind: "gun", id: gun === "ghost" ? "sheriff" : "ghost" },
     { kind: "duel", id: gun },
+    { kind: "map", id: mapRounds(date) },
   ];
 
   // Today's score against the average of the five before it.
@@ -30,15 +34,21 @@
 
   // One thing to think about in the match, the most basic mistake first.
   function focus(summaries) {
-    const { strafe, duel, spray, flick } = summaries;
-    const moving = Math.max(strafe ? strafe.onMove : 0, duel ? duel.onMove : 0);
+    const { strafe, duel, spray, flick, map } = summaries;
+    const moving = Math.max(strafe ? strafe.onMove : 0, duel ? duel.onMove : 0, map ? map.onMove : 0);
     if (moving > 0.25) return "Stop first, then shoot. Let go of the movement keys before you click.";
     if (duel && duel.landed > 0 && duel.headshots < 0.25) return "Keep your crosshair at head height, even while walking.";
     if (spray && spray.drift > 0.8) return "At long range fire 1 to 3 bullets, do not spray.";
     if (flick && flick.accuracy !== undefined && flick.accuracy < 0.6) return "Slow down a little. Get the crosshair on the head, then click.";
+    if (map && map.wins < map.rounds) {
+      if (map.lost.exploded) return "When the spike is down, go in early. A defuse takes 7 seconds.";
+      if (map.lost.defused) return "After planting, stay where you can see the spike.";
+      if (map.abilities < 0.3) return "Use an ability before you step out, every round.";
+      if (map.crossfires) return "Lean out a little at a time, so only one enemy can see you.";
+    }
     if (duel && duel.wins <= 6) return "Leave cover only for a moment. If you miss, hide again.";
     return "Your aim is ready. Each time you die, name one reason why.";
   }
 
-  AT.warmup = { VARIED, variedDrill, plan, compare, focus };
+  AT.warmup = { VARIED, mapRounds, variedDrill, plan, compare, focus };
 })(globalThis);

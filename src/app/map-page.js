@@ -18,18 +18,33 @@
   const kit = () => AT.kits.find(store.data.kit);
   const levelOf = (mode) => (store.data.siteLevel || {})[mode] || 1;
 
+  const setOn = (title, text, modes, level, onDone) => ({
+    title, text, gun: store.data.mainGun, sens: store.data.sens, prepare, onDone,
+    create: (range) => new site.SiteDrill(range, Math.random, recoil.find(store.data.mainGun), level, modes, MAP, kit()),
+  });
+
+  const saveLevel = (key, level) => store.save({ siteLevel: Object.assign({}, store.data.siteLevel, { [key]: level }) });
+
   function set(mode, onResult) {
-    const weapon = recoil.find(store.data.mainGun);
-    return {
-      title: `${NAMES[mode]} Dermaga`, text: TEXT[mode], gun: weapon.id, sens: store.data.sens, prepare,
-      create: (range) => new site.SiteDrill(range, Math.random, weapon, levelOf(mode), mode, MAP, kit()),
-      onDone: (drill) => {
-        const s = drill.summary();
-        store.addResult(mode, site.value(s));
-        store.save({ siteLevel: Object.assign({}, store.data.siteLevel, { [mode]: site.nextLevel(s.level, s.wins) }) });
-        onResult(s);
-      },
-    };
+    return setOn(`${NAMES[mode]} Dermaga`, TEXT[mode], mode, levelOf(mode), (drill) => {
+      const s = drill.summary();
+      store.addResult(mode, site.value(s));
+      saveLevel(mode, site.nextLevel(s.level, s.wins));
+      onResult(s);
+    });
+  }
+
+  // The short version for the warm-up: one round of each mode, with its own bot level.
+  function roundsSet(modes, onResult) {
+    const saved = store.data.siteLevel || {};
+    const level = saved.warmup || Math.min(...MODES.map(levelOf));
+    const text = `First ${modes.join(", then ")}. Hold F to plant or defuse. Q and E use your abilities.`;
+    return setOn("Two rounds on Dermaga", text, modes, level, (drill) => {
+      const summary = drill.summary(), before = AT.drillSets.past("maprounds");
+      store.addResult("maprounds", summary.wins);
+      saveLevel("warmup", AT.fight.nextLevel(level, summary.wins, modes.length, 0));
+      onResult({ kind: "map", id: "map", name: "Rounds on the map", summary, value: summary.wins, before, better: 1, format: (v) => `${v} of ${modes.length} won` });
+    });
   }
 
   function start(mode) {
@@ -44,19 +59,28 @@
     }], app.goHome);
   }
 
+  const statsOf = (s) => h("div", { class: "stats" },
+    fact("Kills", String(s.kills)), fact("Headshots", drills.percent(s.headshots)),
+    fact("Abilities used", drills.percent(s.abilities)), fact("Caught in a crossfire", String(s.crossfires)));
+
+  function shotPlan(s) {
+    const shot = s.deaths.filter((d) => d.from);
+    return shot.length ? h("section", null, h("h2", null, "Where you were shot"),
+      h("p", null, "A cross is you, a red dot is the bot that got you."), h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(MAP), shot))) : null;
+  }
+
+  const resultBlock = ({ summary: s }) => h("section", null,
+    h("h2", null, `Rounds on the map, level ${s.level}, ${AT.kits.find(s.kit).name}`),
+    h("div", { class: "big" }, `${s.wins} / ${s.rounds}`), h("p", null, site.advice(s)), statsOf(s), shotPlan(s));
+
   function show(mode, s) {
     const next = site.nextLevel(s.level, s.wins);
     const move = next > s.level ? `Up to level ${next}.` : next < s.level ? `Down to level ${next} for now.` : `Staying at level ${next}.`;
-    const shot = s.deaths.filter((d) => d.from);
     page(
       h("h2", null, `${NAMES[mode]} Dermaga, level ${s.level}, ${AT.kits.find(s.kit).name}`),
       h("div", { class: "big" }, `${s.wins} / ${s.rounds}`),
       h("p", null, `${site.advice(s)} ${move}`),
-      h("div", { class: "stats" },
-        fact("Kills", String(s.kills)), fact("Headshots", drills.percent(s.headshots)),
-        fact("Abilities used", drills.percent(s.abilities)), fact("Caught in a crossfire", String(s.crossfires))),
-      shot.length ? h("section", null, h("h2", null, "Where you were shot"),
-        h("p", null, "A cross is you, a red dot is the bot that got you."), h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(MAP), shot))) : null,
+      statsOf(s), shotPlan(s),
       h("div", { class: "actions" },
         h("button", { class: "primary", onclick: () => start(mode) }, "Again"),
         h("button", { class: "quiet", onclick: () => start(after(mode)) }, `Now ${NAMES[after(mode)].toLowerCase()}`),
@@ -94,5 +118,5 @@
     $("walk").addEventListener("click", walk);
   }
 
-  AT.mapPage = { render, connect };
+  AT.mapPage = { render, connect, roundsSet, resultBlock };
 })(globalThis);

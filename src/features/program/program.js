@@ -3,7 +3,7 @@
   const AT = (root.AT = root.AT || {});
 
   const STEPS = [
-    { id: "warmup", minutes: 7, name: "Pre-match warm-up" },
+    { id: "warmup", minutes: 10, name: "Pre-match warm-up" },
     { id: "range", minutes: 5, name: "Practice Range", inGame: true, about: "30 bots, one bullet to the head, strafe then stop." },
     { id: "dm", minutes: 10, name: "One Deathmatch", inGame: true, about: "Do not chase kills. Just practise today's focus." },
     { id: "match", minutes: 40, name: "Play", inGame: true },

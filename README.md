@@ -79,14 +79,14 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 
 | Tab | Contents |
 |---|---|
-| **Play** | A 7 minute warm-up, daily missions, and 12 duels against a bot that shoots back |
+| **Play** | A 10 minute warm-up that ends with two rounds on the map, daily missions, and 12 duels against a bot that shoots back |
 | **Map** | Attack, defend, retake or explore Dermaga in one of four roles |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
 | **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
 | **Settings** | Volume, sensitivity, DPI, and a blind test that finds a sensitivity for you |
 
-After the warm-up you get one focus for the day, based on the mistakes you just made.
+The map rounds are attack or defend on alternate days, then always a retake, so you defuse every day. After the warm-up you get one focus for the day, based on the mistakes you just made.
 
 ## How close is it to Valorant
 
