@@ -38,8 +38,27 @@
     constructor(data) {
       this.data = data;
       this.boxes = [...buildings(data), ...data.props.map(prop), ...data.stairs.flatMap(steps)];
+      this.fixed = this.boxes;
+      this.extra = [];
       this.width = data.grid[0].length * data.cell;
       this.depth = data.grid.length * data.cell;
+    }
+
+    // Solid things that come and go during a round.
+    setExtra(boxes) {
+      this.extra = boxes;
+      this.boxes = boxes.length ? this.fixed.concat(boxes) : this.fixed;
+    }
+
+    // Walking routes for bots, worked out the first time they are needed.
+    get nav() {
+      if (!this._nav) {
+        const extra = this.extra;
+        this.setExtra([]);
+        this._nav = new AT.Nav(this, this.data.attackers);
+        this.setExtra(extra);
+      }
+      return this._nav;
     }
 
     isFloor(x, z) {

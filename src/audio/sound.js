@@ -5,6 +5,9 @@
   // Original motif: each kill in a row lands one step higher.
   const KILL_NOTES = [392, 466.16, 523.25, 587.33, 698.46];
 
+  // Quieter with distance, but never silent on the map.
+  const near = ({ pan = 0, far = 0 } = {}, gain = 1) => ({ pan, gain: gain * Math.max(0.18, 1 / (1 + far / 9)) });
+
   const SOUNDS = {
     shot: (s, id, place) => guns.fire(s, id, place),
     reload: (s, id, seconds) => guns.reload(s, id, seconds),
@@ -69,6 +72,59 @@
       s.noise(to, { seconds: 0.13, gain: 0.8, type: "highpass", from: 2200 });
       s.tone(to, { seconds: 0.2, gain: 0.7, from: 420, end: 70, drive: true });
       if (blind) s.tone(s.spot({ gain: 0.2 }), { at: 0.05, seconds: 1.5, gain: 0.3, from: 3150 });
+    },
+
+    // Abilities. far: metres to where it happens.
+    throwing: (s) => s.noise(s.spot({ gain: 0.8, wet: 0.1 }), { seconds: 0.18, gain: 0.4, type: "bandpass", from: 500, end: 1900, q: 1.2, attack: 0.05 }),
+    smoke: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.5 });
+      s.tone(to, { seconds: 0.2, gain: 0.6, from: 160, end: 60 });
+      s.noise(to, { seconds: 1.3, gain: 0.45, from: 2400, end: 260, attack: 0.05 });
+    },
+    fire: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.4 });
+      s.noise(to, { seconds: 0.5, gain: 1.6, from: 300, end: 1500, attack: 0.03 });
+      s.noise(to, { at: 0.3, seconds: 4.6, gain: 0.5, type: "bandpass", from: 750, end: 420, q: 0.6, attack: 0.3 });
+      for (let i = 0; i < 14; i++) s.noise(to, { at: 0.4 + i * 0.33 + Math.random() * 0.2, seconds: 0.03, gain: 0.35, type: "bandpass", from: 1800 + Math.random() * 2200, q: 3 });
+    },
+    scan: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.8 });
+      [[0, 880], [0.12, 1318]].forEach(([at, from]) => s.tone(to, { at, seconds: 0.55, gain: 0.35, from, end: from * 0.98 }));
+    },
+    dash: (s) => {
+      const to = s.spot({ gain: 1, wet: 0.2 });
+      s.noise(to, { seconds: 0.28, gain: 0.6, type: "bandpass", from: 400, end: 3400, q: 0.9, attack: 0.04 });
+      s.tone(to, { seconds: 0.2, gain: 0.3, from: 110, end: 260 });
+    },
+    heal: (s) => [[0, 523.25], [0.14, 659.25], [0.28, 783.99]].forEach(([at, from]) =>
+      s.tone(s.spot({ gain: 0.4, wet: 0.5 }), { at, seconds: 0.7, gain: 0.3, attack: 0.05, from })),
+    wall: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.3 });
+      s.noise(to, { seconds: 0.25, gain: 0.5, from: 500, end: 1600, attack: 0.05 });
+      s.tone(to, { at: 0.24, seconds: 0.18, gain: 0.9, from: 120, end: 45, drive: true });
+    },
+    wallDown: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.4 });
+      s.tone(to, { seconds: 0.2, gain: 0.7, from: 140, end: 40, drive: true });
+      s.noise(to, { seconds: 0.5, gain: 0.5, from: 2600, end: 250 });
+    },
+
+    // The spike.
+    planted: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.5 });
+      [[0, 659.25], [0.1, 987.77]].forEach(([at, from]) => s.tone(to, { at, seconds: 0.4, gain: 0.4, type: "triangle", from }));
+      s.tone(to, { seconds: 0.25, gain: 0.7, from: 130, end: 50, drive: true });
+    },
+    beep: (s, place) => s.tone(s.spot({ ...near(place, 3), wet: 0.25 }), { seconds: 0.11, gain: 0.8, type: "triangle", from: 1046.5 }),
+    defuse: (s, place) => {
+      const to = s.spot({ ...near(place), wet: 0.3 });
+      for (let i = 0; i < 4; i++) guns.click(s, to, i * 0.11, 0.4, 2000 + i * 350);
+      s.tone(to, { at: 0.45, seconds: 0.4, gain: 0.2, attack: 0.1, from: 300, end: 620 });
+    },
+    boom: (s, place) => {
+      const to = s.spot({ ...near(place, 1.5), wet: 0.9 });
+      s.tone(to, { seconds: 1.4, gain: 1, from: 95, end: 24, drive: true });
+      s.noise(to, { seconds: 1.8, gain: 0.9, from: 3200, end: 90, attack: 0.01 });
     },
 
     // Countdown, round end and menus.

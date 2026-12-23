@@ -12,6 +12,7 @@
 .map-you { fill: #00ffff; stroke: var(--navy); stroke-width: .3; }
 .map-view { fill: #ece8e13d; }
 .map-enemy { fill: var(--red); stroke: var(--navy); stroke-width: .25; }
+.map-spike { fill: #f2c14e; stroke: var(--navy); stroke-width: .3; }
 .map-shot { stroke: var(--red); stroke-width: .35; stroke-dasharray: .9 .6; }
 .map-death { stroke: #fff; stroke-width: .5; stroke-linecap: round; }
 
@@ -19,11 +20,24 @@
 #map-plan { padding: 8px; }
 #map-plan .map-plan { max-height: max(420px, calc(100dvh - 250px)); }
 #tab-map .lead { max-width: 88ch; }
+.kits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.kit { display: grid; justify-items: center; gap: 10px; padding: 14px 6px 12px; background: var(--panel); text-transform: none; font-size: 17px; border-bottom: 3px solid transparent; }
+.kit:hover { background: var(--raised); }
+.kit[aria-pressed="true"] { background: var(--raised); border-color: var(--red); }
+.kit span { display: flex; gap: 10px; }
+.ability-icon { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.kit .ability-icon { color: var(--soft); }
+.kit[aria-pressed="true"] .ability-icon { color: var(--ink); }
+.kit-about { margin: 14px 0 24px; min-height: 112px; }
+.kit-about ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--soft); }
+.kit-about li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; }
+.kit-about li b { font: 600 15px/22px var(--display); text-align: center; background: var(--ink); color: var(--navy); }
+.kit-about strong { color: var(--ink); font-weight: 600; }
 .modes { display: grid; }
-.mode { padding: 18px 0 20px; border-top: 1px solid var(--line); }
-.mode:first-child { padding-top: 0; border-top: 0; }
-.mode h2 { font-size: 30px; margin-bottom: 4px; }
-.mode button { margin-top: 14px; }
+.mode { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.mode h3 { font-size: 22px; }
+.mode p { font-size: 14px; line-height: 1.4; }
+.mode .muted { margin-top: 2px; }
 .death-map { max-width: 640px; margin-top: 16px; padding: 6px; }
 
 #hud-map { position: absolute; left: 20px; top: 16px; width: 232px; padding: 12px 12px 10px; background: #0f1923c7; display: grid; line-height: 1.2; }
@@ -34,7 +48,18 @@
 #hud-use { position: absolute; left: 50%; top: 60%; width: 220px; margin-left: -110px; text-align: center; font-weight: 600; font-size: 19px; text-shadow: 0 1px 5px #0f1923; }
 #hud-use .bar i { background: #f2c14e; transition: none; }
 
+#hud-kit { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
+.slot { position: relative; display: grid; justify-items: center; gap: 5px; width: 66px; padding: 9px 0 8px; background: #0f1923b8; }
+.slot b { position: absolute; left: 6px; top: 4px; font-size: 14px; color: var(--soft); }
+.slot .ability-icon { width: 32px; height: 32px; }
+.slot span { display: flex; gap: 4px; }
+.slot i { width: 14px; height: 4px; background: #ece8e133; }
+.slot i.on { background: var(--teal); }
+.slot.spent .ability-icon { opacity: .3; }
+#feed .ability-icon { width: 24px; height: 24px; }
+
 @media (max-width: 860px) {
+  .kits { grid-template-columns: 1fr 1fr; }
   .map-row { grid-template-columns: 1fr; gap: 28px; }
   #hud-map { width: 150px; top: 80px; }
 }

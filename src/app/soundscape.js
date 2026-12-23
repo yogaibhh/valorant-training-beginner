@@ -55,6 +55,11 @@
       was.reloading = gun.reloading;
       was.scoped = gun.scoped;
 
+      for (const { name, place } of drill.noises ? drill.noises.splice(0) : []) {
+        const p = place && { x: place.x - range.eyeX, z: place.z - range.eyeZ };
+        AT.sound[name](p && { pan: panOf(range, p), far: Math.hypot(p.x, p.z) });
+      }
+
       if (range.orb && !was.orb) AT.sound.flashThrow({ pan: panOf(range, range.orb), seconds: drill.windup });
       if (!range.orb && was.orb) AT.sound.flashPop({ pan: panOf(range, was.orb), blind: range.blind > 0.9 });
       was.orb = range.orb;

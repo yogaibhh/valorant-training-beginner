@@ -28,6 +28,8 @@
       this.eyeZ = 0;
       this.eyeY = 0;   // above or below standing height
       this.goal = null; // a marker on the ground: { x, z }
+      this.smokes = []; // map metres: { x, y, z, radius }, they block sight but not bullets
+      this.scene = null; // what abilities and the spike look like right now
       this.orb = null; // a flash in the air: { x, y, z }
       this.blind = 0;  // 1 when flashed, fades to 0
       this.hurt = 0;   // 1 right after being hit, fades to 0
@@ -58,7 +60,8 @@
 
     // Is the bot's head visible from here, wherever the crosshair is?
     canSee(bot) {
-      return !this._behindWall({ x: bot.x, y: headY(bot) - this.eyeY, z: bot.z }, bot);
+      const d = { x: bot.x, y: headY(bot) - this.eyeY, z: bot.z };
+      return !this._behindWall(d, bot) && !this.smokes.some((s) => this._throughSmoke(d, s));
     }
 
     get viewYaw() {
@@ -125,6 +128,13 @@
     // Degrees between the crosshair and the middle of the head.
     headAngle(bot) {
       return this._angleTo(this.forward(), bot);
+    }
+
+    // Does the line from the eye along all of d pass through this ball?
+    _throughSmoke(d, s) {
+      const x = s.x - this.eyeX, y = s.y + FLOOR - this.eyeY, z = s.z - this.eyeZ;
+      const t = clamp((x * d.x + y * d.y + z * d.z) / (d.x * d.x + d.y * d.y + d.z * d.z), 0, 1);
+      return Math.hypot(d.x * t - x, d.y * t - y, d.z * t - z) < s.radius;
     }
 
     _behindWall(d, bot) {

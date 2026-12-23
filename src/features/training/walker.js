@@ -19,6 +19,7 @@
   const STEP_DOWN = 0.35;   // lower than this is a fall
   const BUMP_TIME = 0.08;   // seconds the eye takes to settle after a step
   const BODY = 0.3;         // metres kept free around the player
+  const DASH = { speed: 24, seconds: 0.22 };
   const AREA = { side: 5, back: 2.5, ahead: 5 };
 
   class Walker {
@@ -36,8 +37,14 @@
 
     // Stand somewhere, feet this high above the ground.
     placeAt(x, z, feet) {
-      Object.assign(this, { vx: 0, vz: 0, vy: 0, feet, support: feet, bump: 0, airborne: false, duck: 0, sinceLanding: 9 });
+      Object.assign(this, { vx: 0, vz: 0, vy: 0, feet, support: feet, bump: 0, dash: null, airborne: false, duck: 0, sinceLanding: 9 });
       Object.assign(this.range, { eyeX: x, eyeZ: z, eyeY: feet, wantJump: false, airborne: false });
+    }
+
+    // A burst in one direction that ignores the usual run speed.
+    startDash(x, z) {
+      const l = Math.hypot(x, z) || 1;
+      this.dash = { x: (x / l) * DASH.speed, z: (z / l) * DASH.speed, left: DASH.seconds };
     }
 
     step(dt) {
@@ -57,7 +64,17 @@
       const scale = top / Math.max(1, Math.hypot(side, ahead));
       const wantX = (Math.cos(a) * side + Math.sin(a) * ahead) * scale;
       const wantZ = (Math.cos(a) * ahead - Math.sin(a) * side) * scale;
-      const rate = this.airborne ? AIR_CONTROL
+      if (this.dash) {
+        this.vx = this.dash.x;
+        this.vz = this.dash.z;
+        this.dash.left -= dt;
+        if (this.dash.left <= 0) {
+          this.dash = null;
+          this.vx *= 0.2;
+          this.vz *= 0.2;
+        }
+      }
+      const rate = this.dash ? 0 : this.airborne ? AIR_CONTROL
         : wantX * this.vx + wantZ * this.vz < 0 ? COUNTER : side || ahead ? SPEED_UP : SLOW_DOWN;
       const dx = wantX - this.vx, dz = wantZ - this.vz, gap = Math.hypot(dx, dz);
       const part = gap ? Math.min(1, (rate * dt) / gap) : 0;

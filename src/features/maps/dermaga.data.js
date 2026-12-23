@@ -96,6 +96,7 @@
         tone: "ochre",
         sign: { x: -9, z: 42, y: 3.8, yaw: 0 },
         guard: { x: -20, z: 43 }, // where a defender starts
+        retake: [[-4, 47], [-1, 27]], // where a retake starts
         // Angles defenders like to hold: [x, z, height].
         spots: [[-24.4, 38.6, HEAVEN], [-9.2, 38.6, 0], [-14.8, 40.7, 0], [-21.8, 41, 0], [-10.2, 33.3, 0], [-20.4, 42.9, 0], [-7.3, 36.8, 0], [-20.6, 35.4, 0]],
         routes: [
@@ -108,6 +109,7 @@
         tone: "blue",
         sign: { x: 26, z: 42, y: 3.7, yaw: 0 },
         guard: { x: 20, z: 43 },
+        retake: [[3, 46], [0.4, 27]],
         spots: [[26.6, 37, 0], [25.6, 41, 0], [19.9, 41, 0], [12.9, 35.6, 0], [17.2, 37.7, 0], [23, 30.8, 0], [19.6, 32.4, 0], [20.6, 43, 0]],
         routes: [
           [[11.5, 16.7], [16, 20], [16, 29], [16.6, 32.6], [19.4, 34.6]],                                  // main
@@ -115,6 +117,8 @@
         ],
       },
     },
+    // Where defenders can come running from: [x, z].
+    reinforcements: [[0, 47], [-20, 45], [19, 47], [-1, 36], [6, 33]],
     attackers: { x: -3, z: 5, yaw: -62 },
     // Where the camera waits during the countdown.
     overlook: { x: -24, z: 40.6, y: 2.2, yaw: 128, pitch: -9 },

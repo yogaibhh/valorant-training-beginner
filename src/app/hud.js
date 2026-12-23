@@ -25,6 +25,7 @@
     if (!d) return { mid: { label: "", value: "" }, right: set };
     if (d.wins !== undefined) {
       const mid = d.timeLeft !== undefined ? { label: rounds(d.progress).value, value: clock(d.timeLeft) } : rounds(d.progress);
+      if (d.spike) mid.label = "Spike";
       return { mid, left: { label: "You", value: d.wins }, right: { label: d.enemies ? "Bots" : "Bot", value: d.losses } };
     }
     const mid = d.remaining !== null && d.remaining !== undefined ? { label: "", value: clock(d.remaining) } : rounds(d.progress);
@@ -57,12 +58,30 @@
   function createHud() {
     let gunShown = null;
 
-    function kill(kind, gunId, streak) {
-      const row = h("li", null, h("b", null, "You"), AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
+    function kill(kind, gunId, streak, ability) {
+      const row = h("li", null, h("b", null, "You"), ability ? AT.abilityIcon(ability) : AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
       $("feed").prepend(row);
       while ($("feed").children.length > 4) $("feed").lastChild.remove();
       setTimeout(() => row.remove(), FEED_TIME);
       $("kill-badge").replaceChildren(badge(kind, streak));
+    }
+
+    // Two ability slots: key, icon, and how many uses are left.
+    let kitShown = null;
+    function showKit(d) {
+      const belt = d && d.belt;
+      $("hud-kit").hidden = !belt;
+      if (!belt) return;
+      if (kitShown !== belt.kit) {
+        kitShown = belt.kit;
+        $("hud-kit").replaceChildren(...belt.slots.map((s, i) => h("div", { class: "slot" }, h("b", null, AT.kits.KEYS[i]), AT.abilityIcon(s.id),
+          h("span", null, ...Array.from({ length: s.most }, () => h("i"))))));
+      }
+      belt.slots.forEach((s, i) => {
+        const slot = $("hud-kit").children[i];
+        slot.classList.toggle("spent", s.left === 0);
+        slot.querySelectorAll("i").forEach((pip, k) => pip.classList.toggle("on", k < s.left));
+      });
     }
 
     // Minimap, the name of the place you are in, and what is left to do.
@@ -70,17 +89,22 @@
     function showMap(job) {
       const { level } = job.range, d = job.drill;
       $("hud-map").hidden = !level;
-      $("hud-use").hidden = !(d && d.useShare > 0);
+      const action = d && d.action;
+      $("hud-use").hidden = !action;
+      if (action) {
+        put("hud-use-label", action.label);
+        $("hud-use-bar").style.transform = `scaleX(${Math.min(1, action.share)})`;
+      }
+      showKit(d);
       if (!level) return;
       if (!minimap || minimap.level !== level) {
         minimap = Object.assign(AT.mapPlan.createMinimap(level), { level });
         $("hud-plan").replaceChildren(minimap.svg);
       }
-      minimap.update(job.range, (d && d.spotted) || []);
+      minimap.update(job.range, (d && d.spotted) || [], d && d.spike);
       const place = level.callout(job.range.eyeX, job.range.eyeZ);
       if (place) put("hud-place", place);
       put("hud-objective", (d && d.objective) || "");
-      if (d && d.useShare) $("hud-use-bar").style.transform = `scaleX(${d.useShare})`;
     }
 
     function clear() {
@@ -102,8 +126,8 @@
       $("hud-health").hidden = !fight;
       if (fight) {
         const hp = Math.max(0, Math.min(HEALTH, d.hp));
-        put("hp", hp);
-        put("shield", Math.max(0, d.hp - HEALTH));
+        put("hp", Math.ceil(hp));
+        put("shield", Math.ceil(Math.max(0, d.hp - HEALTH)));
         $("hp-bar").style.transform = `scaleX(${hp / HEALTH})`;
         $("hud-health").classList.toggle("low", hp <= 40);
       }

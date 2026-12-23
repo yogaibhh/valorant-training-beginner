@@ -59,6 +59,7 @@
     const mesh = {
       yard: upload(M.courtyard()), body: upload(M.botBody()), leg: upload(M.botLeg()), orb: upload(M.orb()), flare: upload(M.flare()), barrier: upload(M.barrier()),
       crate: upload(M.cube("#a07a4c", "wood")), board: upload(M.cube("#e9e2d2", "plaster")), trim: upload(M.cube("#ece8e1")), glow: upload(M.cube("#ffffff", "glow")),
+      spikeBase: upload(M.spikeBase()), smoke: upload(M.smoke()), flame: upload(M.flame()), bubble: upload(M.bubble()), patch: upload(M.patch()), barricade: upload(M.cube("#35607a", "panel")),
       hole: upload(M.disc("#14181b")), hit: upload(M.disc("#fff2a8", "glow")),
     };
     const guns = {}, maps = {};
@@ -129,6 +130,8 @@
       gl.uniform1f(scene.u.uFlash, amount);
     };
     const fade = (v) => gl.uniform1f(scene.u.uFade, v);
+
+    const brush = { gl, mesh, put, tint, fade, clear: () => tint([1, 1, 1], 0) };
 
     // Right, up and towards-the-player axes of something standing at x, z.
     function facing(x, z) {
@@ -223,7 +226,11 @@
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK); // facing frames are mirrored, so this keeps the far side
       gl.uniform3f(scene.u.uOutline, Math.max(2, W / 760), 2 / W, 2 / H);
-      for (const b of range.bots) putBot(b.x, headY(b), b.z, b.feet, walks.get(b) || { swing: 0, reach: 0 }, b.looking);
+      const stand = (b) => putBot(b.x, headY(b), b.z, b.feet, walks.get(b) || { swing: 0, reach: 0 }, b.looking);
+      range.bots.forEach(stand);
+      gl.disable(gl.DEPTH_TEST); // scanned bots show through walls
+      range.bots.filter((b) => b.revealed).forEach(stand);
+      gl.enable(gl.DEPTH_TEST);
       gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
       gl.disable(gl.CULL_FACE);
     }
@@ -247,6 +254,7 @@
 
     function details(range) {
       const { eyeX, eyeY, eyeZ } = range;
+      AT.drawAbilities(brush, range);
       if (range.goal) marker(range.goal);
       for (const m of range.marks) {
         const y = m.y - eyeY, d = Math.hypot(m.x, y, m.z), o = [-m.x / d, -y / d, -m.z / d];

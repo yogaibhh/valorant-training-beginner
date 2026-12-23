@@ -56,11 +56,19 @@
       <h1>Dermaga</h1>
       <p class="lead">A harbour town with two sites, a narrow middle and a high spot over A. Made for this trainer, so you will not find it in Valorant, but the kinds of places are the same.</p>
       <div class="map-row">
-        <div id="map-plan"></div>
-        <div class="modes">
-          <div class="mode"><h2>Attack</h2><p>Clear a site corner by corner, then plant. Six rounds against bots that hold real angles.</p><p id="attack-last" class="muted"></p><button id="attack" class="primary">Start attack</button></div>
-          <div class="mode"><h2>Defend</h2><p>Attackers come in from main and from mid. Hear them, stop them, stay alive.</p><p id="defend-last" class="muted"></p><button id="defend" class="primary">Start defence</button></div>
-          <div class="mode"><h2>Walk around</h2><p>No enemies. Learn the routes and the names first.</p><button id="walk" class="quiet">Explore</button></div>
+        <div>
+          <div id="map-plan"></div>
+        </div>
+        <div>
+          <h2>Your role</h2>
+          <div id="kits" class="kits" role="group" aria-label="Role"></div>
+          <div id="kit-about" class="kit-about"></div>
+          <div class="modes">
+            <div class="mode"><div><h3>Attack</h3><p>Clear a site, plant, then guard the spike.</p><p id="attack-last" class="muted"></p></div><button id="attack" class="primary">Start</button></div>
+            <div class="mode"><div><h3>Defend</h3><p>Stop the plant, or defuse in time.</p><p id="defend-last" class="muted"></p></div><button id="defend" class="primary">Start</button></div>
+            <div class="mode"><div><h3>Retake</h3><p>The spike is already down. Win the site back and defuse.</p><p id="retake-last" class="muted"></p></div><button id="retake" class="primary">Start</button></div>
+            <div class="mode"><div><h3>Walk around</h3><p>No enemies and endless abilities. Learn the routes first.</p></div><button id="walk" class="quiet">Explore</button></div>
+          </div>
         </div>
       </div>
     </section>
@@ -143,7 +151,8 @@
     <b id="hud-place"></b>
     <span id="hud-objective"></span>
   </div>
-  <div id="hud-use" hidden><span>Planting</span><i class="bar"><i id="hud-use-bar"></i></i></div>
+  <div id="hud-use" hidden><span id="hud-use-label"></span><i class="bar"><i id="hud-use-bar"></i></i></div>
+  <div id="hud-kit" hidden></div>
   <ul id="feed"></ul>
   <div id="hint" aria-live="polite"></div>
   <div id="kill-badge" aria-hidden="true"></div>
@@ -174,10 +183,12 @@
 <script src="src/audio/sound.js"></script>
 <script src="src/game/range.js"></script>
 <script src="src/game/level.js"></script>
+<script src="src/game/nav.js"></script>
 <script src="src/game/scene/gun-shapes.js"></script>
 <script src="src/game/scene/mesh.js"></script>
 <script src="src/game/scene/models.js"></script>
 <script src="src/game/scene/harbour.js"></script>
+<script src="src/game/scene/ability-scene.js"></script>
 <script src="src/game/scene/shaders.js"></script>
 <script src="src/game/scene/overlay.js"></script>
 <script src="src/game/scene/effects.js"></script>
@@ -204,6 +215,11 @@
 <script src="src/features/duel/fight-drill.js"></script>
 <script src="src/features/duel/duel.js"></script>
 <script src="src/features/maps/dermaga.data.js"></script>
+<script src="src/features/abilities/kits.data.js"></script>
+<script src="src/features/abilities/icons.js"></script>
+<script src="src/features/abilities/toolbelt.js"></script>
+<script src="src/features/maps/spike.js"></script>
+<script src="src/features/maps/map-bot.js"></script>
 <script src="src/features/maps/site-drill.js"></script>
 <script src="src/features/maps/plan.js"></script>
 <script src="src/features/warmup/plan.js"></script>

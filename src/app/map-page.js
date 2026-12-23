@@ -1,24 +1,28 @@
-// The Map tab: the plan, three ways to play it, and the results.
+// The Map tab: the plan, the role you play, four ways to play it, and the results.
 (function (root) {
   const AT = root.AT;
   const { store, stage, site, mapPlan, recoil, drills } = AT;
   const { h, fact, page } = AT.dom;
   const $ = (id) => document.getElementById(id);
   const MAP = "dermaga";
-  const NAMES = { attack: "Attack", defend: "Defend" };
+  const NAMES = { attack: "Attack", defend: "Defend", retake: "Retake" };
+  const MODES = Object.keys(NAMES);
   const TEXT = {
-    attack: "Clear the site corner by corner, then hold F in the marked zone to plant. The bots shoot back.",
-    defend: "They come from two sides. Listen for footsteps and stop them before they plant.",
+    attack: "Clear the site, hold F to plant, then guard the spike until it goes off. Q and E use your abilities.",
+    defend: "They come from two sides. Stop the plant, or defuse with F. Q and E use your abilities.",
+    retake: "The spike is already down. Take the site back and hold F to defuse. Q and E use your abilities.",
   };
+  const after = (mode) => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
   let app = null;
   const prepare = (range) => site.overlook(range, MAP);
+  const kit = () => AT.kits.find(store.data.kit);
   const levelOf = (mode) => (store.data.siteLevel || {})[mode] || 1;
 
   function set(mode, onResult) {
     const weapon = recoil.find(store.data.mainGun);
     return {
       title: `${NAMES[mode]} Dermaga`, text: TEXT[mode], gun: weapon.id, sens: store.data.sens, prepare,
-      create: (range) => new site.SiteDrill(range, Math.random, weapon, levelOf(mode), mode, MAP),
+      create: (range) => new site.SiteDrill(range, Math.random, weapon, levelOf(mode), mode, MAP, kit()),
       onDone: (drill) => {
         const s = drill.summary();
         store.addResult(mode, site.value(s));
@@ -35,8 +39,8 @@
 
   function walk() {
     stage.run([{
-      title: "Walk around Dermaga", text: "No enemies, no clock. Learn the names on the minimap. Press Esc to leave.",
-      sens: store.data.sens, prepare, create: (range) => new site.WalkDrill(range, MAP), onDone() {},
+      title: "Walk around Dermaga", text: "No enemies, no clock. Q and E never run out here, so try your abilities. Press Esc to leave.",
+      sens: store.data.sens, prepare, create: (range) => new site.WalkDrill(range, MAP, kit()), onDone() {},
     }], app.goHome);
   }
 
@@ -45,17 +49,17 @@
     const move = next > s.level ? `Up to level ${next}.` : next < s.level ? `Down to level ${next} for now.` : `Staying at level ${next}.`;
     const shot = s.deaths.filter((d) => d.from);
     page(
-      h("h2", null, `${NAMES[mode]} Dermaga, level ${s.level}, ${s.weapon.name}`),
+      h("h2", null, `${NAMES[mode]} Dermaga, level ${s.level}, ${AT.kits.find(s.kit).name}`),
       h("div", { class: "big" }, `${s.wins} / ${s.rounds}`),
       h("p", null, `${site.advice(s)} ${move}`),
       h("div", { class: "stats" },
         fact("Kills", String(s.kills)), fact("Headshots", drills.percent(s.headshots)),
-        fact("Shots while moving", drills.percent(s.onMove)), fact("Caught in a crossfire", String(s.crossfires))),
+        fact("Abilities used", drills.percent(s.abilities)), fact("Caught in a crossfire", String(s.crossfires))),
       shot.length ? h("section", null, h("h2", null, "Where you were shot"),
         h("p", null, "A cross is you, a red dot is the bot that got you."), h("div", { class: "death-map" }, mapPlan.deathPlan(AT.level(MAP), shot))) : null,
       h("div", { class: "actions" },
         h("button", { class: "primary", onclick: () => start(mode) }, "Again"),
-        h("button", { class: "quiet", onclick: () => start(mode === "attack" ? "defend" : "attack") }, mode === "attack" ? "Now defend" : "Now attack"),
+        h("button", { class: "quiet", onclick: () => start(after(mode)) }, `Now ${NAMES[after(mode)].toLowerCase()}`),
         h("button", { class: "quiet", onclick: app.goHome }, "Back")));
   }
 
@@ -64,14 +68,29 @@
     return `Bot level ${levelOf(mode)} of ${AT.fight.TOP_LEVEL}${last ? `, last time you won ${last.value % 100} of ${site.ROUNDS}` : ""}`;
   }
 
+  function renderKits() {
+    const mine = kit();
+    $("kits").replaceChildren(...AT.kits.KITS.map((k) => h("button", { class: "kit", "aria-pressed": String(k === mine), onclick: () => choose(k.id) },
+      h("b", null, k.name), h("span", null, ...k.slots.map(([id]) => AT.abilityIcon(id))))));
+    $("kit-about").replaceChildren(h("p", null, mine.about), h("ul", null, ...mine.slots.map(([id, n], i) => h("li", null,
+      h("b", null, AT.kits.KEYS[i]), h("span", null, h("strong", null, `${AT.kits.ABILITIES[id].name}${n > 1 ? `, ${n} uses` : ""}. `), AT.kits.ABILITIES[id].about)))));
+  }
+
+  function choose(id) {
+    store.save({ kit: id });
+    renderKits();
+    [...$("kits").children][AT.kits.KITS.findIndex((k) => k.id === id)].focus();
+  }
+
   function render() {
     if (!$("map-plan").firstChild) $("map-plan").append(mapPlan.createPlan(AT.level(MAP), { labels: true }).svg);
-    for (const mode of ["attack", "defend"]) $(`${mode}-last`).textContent = lastText(mode);
+    for (const mode of MODES) $(`${mode}-last`).textContent = lastText(mode);
+    renderKits();
   }
 
   function connect(a) {
     app = a;
-    for (const mode of ["attack", "defend"]) $(mode).addEventListener("click", () => start(mode));
+    for (const mode of MODES) $(mode).addEventListener("click", () => start(mode));
     $("walk").addEventListener("click", walk);
   }
 

@@ -37,8 +37,11 @@
     const you = svg("path", { d: "M0-2 1.35 1.5 0 .7-1.35 1.5Z", class: "map-you" });
     const view = svg("path", { d: "M0 0-6.3-5A8 8 0 0 1 6.3-5Z", class: "map-view" });
     const dots = svg("g", null);
-    plan.svg.append(dots, view, you);
-    function update(range, spotted) {
+    const spikeDot = svg("path", { d: "M0-1.7 1.5 0 0 1.7-1.5 0Z", class: "map-spike" });
+    plan.svg.append(spikeDot, dots, view, you);
+    function update(range, spotted, spike) {
+      spikeDot.style.display = spike ? "" : "none";
+      if (spike) spikeDot.setAttribute("transform", `translate(${plan.X(spike.x)} ${plan.Y(spike.z)})`);
       const turn = `translate(${plan.X(range.eyeX).toFixed(2)} ${plan.Y(range.eyeZ).toFixed(2)}) rotate(${range.viewYaw.toFixed(1)})`;
       you.setAttribute("transform", turn);
       view.setAttribute("transform", turn);

@@ -82,12 +82,14 @@
     } else AT.sound.hit(kind);
   }
 
-  // W, A, S and D move, Space jumps, C or Ctrl crouches, F plants, 1 to 3 answer.
+  // W, A, S and D move, Space jumps, C or Ctrl crouches, Q and E use
+  // abilities, F plants and defuses, 1 to 3 answer.
   const held = new Set();
   const MOVES = {
     KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
     KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
   };
+  const ABILITY = { KeyQ: 0, KeyE: 1 };
   const DUCK = ["KeyC", "ControlLeft", "ControlRight"];
   const WALK = ["ShiftLeft", "ShiftRight"];
   const WALK_SPEED = 0.55;
@@ -108,7 +110,9 @@
     }
     if (!down || event.repeat || job.paused || !job.drill) return;
     if (code === "Space") job.range.wantJump = true;
-    else if (code === "KeyR" && job.drill.reload) job.drill.reload(job.clock);
+    else if (ABILITY[code] !== undefined && job.drill.ability) {
+      if (!job.drill.ability(ABILITY[code], job.clock)) AT.sound.empty();
+    } else if (code === "KeyR" && job.drill.reload) job.drill.reload(job.clock);
     else if (job.drill.answer && /^(Digit|Numpad)[1-3]$/.test(code)) job.drill.answer(Number(code.slice(-1)));
   }
 
@@ -246,6 +250,12 @@
     const before = job.range.bots.slice();
     const fired = job.drill.update(dt, job.clock);
     if (job.drill.press) gunFeedback(fired, before);
+    if (job.drill.takedown) {
+      job.streak++;
+      AT.sound.kill(job.streak, "body");
+      hud.kill("body", null, job.streak, job.drill.takedown);
+      job.drill.takedown = null;
+    }
     if (job.drill.heard) {
       heard.enemyShot(job.range, job.drill.heard);
       job.drill.heard = null;

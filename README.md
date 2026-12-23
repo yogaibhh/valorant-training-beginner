@@ -1,6 +1,6 @@
 # Aim Yard
 
-A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map to attack and defend, movement drills and decision practice.
+A Valorant trainer for new players that runs in the browser. It has a pre-match warm-up, recoil for every gun, duels against a bot, an original map with abilities, planting and defusing, movement drills and decision practice.
 
 ![Main screen](docs/main.jpg)
 
@@ -14,9 +14,25 @@ A Valorant trainer for new players that runs in the browser. It has a pre-match 
 
 An original harbour town with the kinds of places you know from tactical shooters: two sites, a contested middle, chokes, long and close angles, and a high spot over A. It copies no existing map.
 
-- **Attack:** clear a site corner by corner, then hold F to plant. Six rounds, two to four bots.
-- **Defend:** attackers come in from main and from mid. Stop them before they plant.
-- **Walk around:** no enemies, just the routes and the names.
+- **Attack:** clear a site corner by corner, hold F to plant, then guard the spike while bots run in to defuse it. Six rounds, two to four bots.
+- **Defend:** attackers come in from main and from mid. Stop the plant, or win the site back and defuse.
+- **Retake:** the spike is already down and 40 seconds are left. Clear the site and defuse.
+- **Walk around:** no enemies and endless abilities, to learn the routes and try things out.
+
+The spike takes 4 seconds to plant and 45 seconds to go off. A defuse takes 7 seconds, and half of it is kept if you let go after the halfway point.
+
+### Roles and abilities
+
+![Smoke and fire on the way into A](docs/abilities.jpg)
+
+| Role | Q | E |
+|---|---|---|
+| Controller | Smoke, 2 uses | Fire |
+| Initiator | Scan | Flash, 2 uses |
+| Duelist | Flash, 2 uses | Dash |
+| Sentinel | Barricade | Heal |
+
+These are general tools made for this trainer, not the abilities of any Valorant agent. From level 4 the bots throw flashes too.
 
 Afterwards you see on the plan where you were shot and from where.
 
@@ -50,7 +66,8 @@ Pick one address and stick with it. The browser keeps scores per address, so sco
 | C or Ctrl | Crouch |
 | Space | Jump |
 | R | Reload |
-| F | Plant the spike |
+| Q / E | Use your two abilities, on the map |
+| F | Hold to plant or defuse |
 | 1 / 2 / 3 | Answer how many enemies you saw |
 | Esc | Pause |
 
@@ -63,7 +80,7 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 | Tab | Contents |
 |---|---|
 | **Play** | A 7 minute warm-up, daily missions, and 12 duels against a bot that shoots back |
-| **Map** | Attack, defend or explore Dermaga |
+| **Map** | Attack, defend, retake or explore Dermaga in one of four roles |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
 | **Game sense** | Positioning on floor plans, when to use abilities, round decisions |
@@ -82,6 +99,7 @@ After the warm-up you get one focus for the day, based on the mistakes you just 
 - Bot reaction time, bot run speed and flash timing.
 - When the recoil switches sides, except on the Vandal, Phantom and Spectre.
 - Jump height, crouch height and crouch speed.
+- Ability sizes and times, and how bots move, hold and defuse.
 
 **Made for this project**
 - The map, the arena, bots, gun shapes, floor plans, icons and every sound. Sounds are generated in code. There are no audio files, maps or other assets from Riot.
@@ -100,7 +118,7 @@ src/
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
     scene/         3D models, shaders, effects, the gun in hand
-  features/        one folder per feature: duel, recoil, training, warmup, maps, ...
+  features/        one folder per feature: duel, recoil, training, maps, abilities, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests
 ```

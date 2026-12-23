@@ -2,7 +2,7 @@
 // Vertex: position 3, normal 3, outward 3 (for outlines), colour 3, material 1.
 (function (root) {
   const AT = (root.AT = root.AT || {});
-  const MATERIAL = { plain: 0, floor: 1, plaster: 2, wood: 3, metal: 4, glow: 5, panel: 6, paving: 7, ribbed: 8 };
+  const MATERIAL = { plain: 0, floor: 1, plaster: 2, wood: 3, metal: 4, glow: 5, panel: 6, paving: 7, ribbed: 8, cloud: 9, flame: 10 };
   const STRIDE = 13;
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

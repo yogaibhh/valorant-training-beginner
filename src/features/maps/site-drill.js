@@ -1,28 +1,51 @@
-// Rounds on a real map. Attack: clear a site angle by angle, then plant.
-// Defend: hold the site while attackers come in from two sides.
+// Rounds on a map. Attack: clear a site, plant, then guard the spike.
+// Defend: stop the plant, or defuse. Retake: the spike is down, get it back.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { between, shuffle, RAD } = AT.math;
-  const { FLOOR } = AT.world;
   const { FightDrill, HEALTH, value, format } = AT.fight;
+  const { Spike, MapBot, Toolbelt } = AT;
+  const { PLANT, DEFUSE } = Spike;
+  const { heading } = MapBot;
 
   const ROUNDS = 6;
-  const PLANT = 4;         // seconds, the same as in the game
-  const TIME = { attack: 60, defend: 45 };
-  const BOT_SPEED = 3.4;
-  const SEEN_FOR = 1.2;    // seconds a spotted bot stays on the minimap
-  const HOLD = 0.9;        // seconds an attacker waits after losing sight of you
+  const TIME = { attack: 75, defend: 60, retake: 0 };
+  const RETAKE_TIMER = 40;
+  const SEEN_FOR = 1.2;      // seconds a spotted bot stays on the minimap
+  const REACH = 1.7;         // metres from the spike to defuse it
+  const FLASH_LEVEL = 4;     // bots throw a flash from this level on
   const enemies = (level) => (level <= 3 ? 2 : level <= 7 ? 3 : 4);
-  const heading = (from, to) => Math.atan2(to[0] - from[0], to[1] - from[1]) / RAD;
+  const rotators = (level) => (level <= 5 ? 1 : 2);
+  const middle = (p) => ({ x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2 });
 
   class SiteDrill extends FightDrill {
-    constructor(range, rand, weapon, level, mode, mapId) {
+    constructor(range, rand, weapon, level, mode, mapId, kit) {
       super(range, rand, weapon, level, ROUNDS);
       this.mode = mode;
       this.map = range.level = AT.level(mapId);
       this.order = shuffle(["A", "B", "A", "B", "A", "B"], rand);
-      Object.assign(this, { kills: 0, deaths: [], enemies: [], crossfires: 0 });
+      Object.assign(this, { kills: 0, deaths: [], enemies: [], crossfires: 0, spent: 0, given: 0, noises: [], spike: null });
+      this.belt = new Toolbelt(this._host(), kit || AT.kits.KITS[0]);
       this.startRound(0);
+    }
+
+    // What the abilities may touch.
+    _host() {
+      const d = this;
+      return {
+        range: d.range, level: d.map, walker: d.walker,
+        get enemies() { return d.enemies; }, get spike() { return d.spike; },
+        get hp() { return d.hp; }, set hp(v) { d.hp = v; }, set windup(v) { d.windup = v; },
+        noise: (name, place) => d.noise(name, place), say: (text) => d.say(text),
+      };
+    }
+
+    noise(name, place) {
+      this.noises.push({ name, place });
+    }
+
+    say(text, seconds = 1.4) {
+      this.hint = { text, until: this.time + seconds };
     }
 
     startRound(now) {
@@ -30,30 +53,54 @@
       this.freshRound(now);
       this.siteName = this.order[this.round - 1];
       this.site = this.map.data.sites[this.siteName];
-      this.planted = 0;
-      this.clear = false;
+      Object.assign(this, { spike: null, using: 0, usingUntil: 0, flashed: false, enemies: [] });
       range.goal = null;
       range.pitch = 0;
-      const count = enemies(this.level);
-      if (this.mode === "attack") {
-        const route = this.site.routes[Math.floor(rand() * 2)];
-        this._stand(route[0], heading(route[0], route[1]));
-        this.enemies = shuffle(this.site.spots, rand).slice(0, count).map(([x, z, y]) => this._enemy(x, z, y));
-      } else {
-        const { guard, routes, plant } = this.site;
-        this._stand([guard.x, guard.z], heading([guard.x, guard.z], [(plant.x0 + plant.x1) / 2, plant.z0]));
-        const first = Math.floor(rand() * 2);
-        this.enemies = Array.from({ length: count }, (_, i) => {
-          const route = routes[(i + first) % 2];
-          return Object.assign(this._enemy(route[0][0], route[0][1], 0), { route, leg: 1, wait: 1 + i * between(rand, 1.2, 3.2), planting: 0 });
-        });
-      }
+      this.belt.reset();
+      this.given += this.belt.left;
+      this[`_${this.mode}`](enemies(this.level), rand);
       this._sync();
-      this.say(this.mode === "attack" ? `Attack ${this.siteName}, from ${this.map.callout(range.eyeX, range.eyeZ)}` : `Defend ${this.siteName}`, 2.2);
+      const from = this.map.callout(range.eyeX, range.eyeZ);
+      this.say({ attack: `Attack ${this.siteName}, from ${from}`, defend: `Defend ${this.siteName}`, retake: `Spike is down on ${this.siteName}. Go in and defuse` }[this.mode], 2.4);
     }
 
-    say(text, seconds = 1.4) {
-      this.hint = { text, until: this.time + seconds };
+    endRound(won, text, now, pause = 1.8) {
+      this.spent += this.belt.kit.slots.reduce((n, [, most]) => n + most, 0) - this.belt.left;
+      super.endRound(won, text, now, pause);
+      this.enemies = [];
+      this.range.goal = null;
+    }
+
+    // ---- setting the scene ----
+    _attack(count, rand) {
+      const route = this.site.routes[Math.floor(rand() * 2)];
+      this._stand(route[0], heading(route[0], route[1]));
+      this.enemies = this._holders(count, rand);
+    }
+
+    _defend(count, rand) {
+      const { guard, routes, plant } = this.site;
+      this._stand([guard.x, guard.z], heading([guard.x, guard.z], [middle(plant).x, plant.z0]));
+      const first = Math.floor(rand() * 2);
+      this.enemies = Array.from({ length: count }, (_, i) => {
+        const route = routes[(i + first) % 2], e = this._bot(route[0][0], route[0][1], 0);
+        e.follow(route.slice(1), "plant", 1 + i * between(rand, 1.2, 3.2));
+        return e;
+      });
+    }
+
+    _retake(count, rand) {
+      const start = this.site.retake[Math.floor(rand() * 2)], route = this.site.routes[Math.floor(rand() * 2)];
+      const [x, z] = route[route.length - 1];
+      this.spike = new Spike(x, z, 0, RETAKE_TIMER);
+      const path = this.map.nav.route(start[0], start[1], x, z);
+      this._stand(start, heading(start, path[0] || [x, z]));
+      this.enemies = this._holders(count, rand);
+      this.enemies.forEach((e) => (e.job = "guard"));
+    }
+
+    _holders(count, rand) {
+      return shuffle(this.site.spots, rand).slice(0, count).map(([x, z, y]) => this._bot(x, z, y));
     }
 
     _stand([x, z], yaw) {
@@ -61,21 +108,20 @@
       this.range.yaw = yaw;
     }
 
-    _enemy(x, z, y) {
-      const bot = { x: 0, z: 0, feet: FLOOR + y, crate: 0, height: 1.6 };
-      return { bot, x, z, hp: HEALTH, seen: 0, nextShot: 0, burst: 0, lastSeen: -9, lostAt: -9 };
+    _bot(x, z, y) {
+      const e = new MapBot(this.map, x, z, y, HEALTH);
+      const route = this.site.routes[0];
+      e.watch = this.mode === "retake" ? [this.site.guard.x, this.site.guard.z] : route[route.length - 2];
+      e.facing = heading([x, z], e.watch);
+      return e;
     }
 
-    // Bots live in map metres; the range wants them relative to the player.
     _sync() {
-      const { range } = this;
-      for (const e of this.enemies) {
-        e.bot.x = e.x - range.eyeX;
-        e.bot.z = e.z - range.eyeZ;
-      }
-      range.bots = this.enemies.map((e) => e.bot);
+      this.enemies.forEach((e) => e.sync(this.range));
+      this.range.bots = this.enemies.map((e) => e.bot);
     }
 
+    // ---- hits ----
     wound(bot, damage) {
       const e = this.enemies.find((o) => o.bot === bot);
       if (!e) return;
@@ -84,72 +130,170 @@
     }
 
     afterShot(now) {
-      const left = this.enemies.filter((e) => e.hp > 0);
-      if (left.length === this.enemies.length) return;
-      this.kills += this.enemies.length - left.length;
+      this.usingUntil = now + 0.4; // no planting or defusing while you shoot
+      this._clearFallen(now);
+    }
+
+    _clearFallen(now) {
+      const left = this.enemies.filter((e) => e.hp > 0), down = this.enemies.length - left.length;
+      if (!down) return 0;
+      this.kills += down;
       this.enemies = left;
       this.range.bots = left.map((e) => e.bot);
-      if (left.length) return;
-      this.clear = true;
-      if (this.mode === "defend") this.endRound(true, `${this.siteName} held`, now, 1.8);
-      else {
-        const { plant } = this.site;
-        this.range.goal = { x: (plant.x0 + plant.x1) / 2 - this.range.eyeX, z: (plant.z0 + plant.z1) / 2 - this.range.eyeZ };
+      if (left.length) return down;
+      if (this.mode === "attack" && this.spike) this.endRound(true, "Spike defended", now);
+      else if (this.mode === "defend" && !this.spike) this.endRound(true, `${this.siteName} held`, now);
+      else if (this.mode === "attack") {
+        const p = middle(this.site.plant);
+        this.range.goal = { x: p.x - this.range.eyeX, z: p.z - this.range.eyeZ };
         this.say("Site clear. Hold F in the marked zone to plant", 3);
-      }
+      } else this.say("All down. Hold F at the spike to defuse", 3);
+      return down;
     }
 
+    // ---- one frame ----
     fight(dt, now) {
+      const { range, belt } = this;
       this._sync();
+      belt.step(dt, now);
       let watching = 0;
       for (const e of this.enemies) {
-        const seen = this.range.canSee(e.bot);
-        if (seen) {
-          watching++;
-          e.lastSeen = now;
-        }
-        const moving = this.mode === "defend" && this._advance(e, seen, dt, now);
+        const visible = range.canSee(e.bot), seen = visible && now >= e.blindUntil;
+        if (visible) e.lastSeen = now;
+        if (seen) watching++;
+        e.bot.revealed = !visible && now < e.shownUntil;
+        const moving = e.advance(seen, dt, now, (t) => belt.batter(t));
+        this._work(e, seen, moving, dt, now);
         if (this.pauseUntil !== null) return;
-        e.bot.looking = seen ? undefined : e.facing !== undefined ? e.facing : this._watch(e);
         if (this.botFires(e.bot, e, seen, moving, dt, now)) return this._fall(e, watching, now);
       }
-      if (this.mode === "attack") this._plant(dt, now);
-      if (this.pauseUntil === null && this.mode === "attack" && this.timeLeft <= 0) this.endRound(false, "Time ran out", now, 1.8);
+      this._burn(dt, now);
+      if (this.pauseUntil === null) this._use(dt, now);
+      if (this.pauseUntil === null) this._clock(dt, now);
     }
 
-    // Defenders that have not seen you look at the way in from main.
-    _watch(e) {
-      const route = this.site.routes[0];
-      return heading([e.x, e.z], route[route.length - 2]);
-    }
-
-    // Attackers walk their route, stop to fight, and plant at the end.
-    _advance(e, seen, dt, now) {
-      e.wait -= dt;
-      if (e.wait > 0) return false;
-      if (seen) {
-        e.lostAt = now;
-        return false;
-      }
-      if (now - e.lostAt < HOLD) return false;
-      if (e.leg >= e.route.length) {
-        if (e.planting === 0) this.say("They are planting", 2);
-        e.planting += dt;
-        if (e.planting >= PLANT) {
-          this.deaths.push({ planted: true });
-          this.endRound(false, "They planted", now, 1.8);
+    // What a bot does once it is where it wants to be.
+    _work(e, seen, moving, dt, now) {
+      if (this.level >= FLASH_LEVEL && !this.flashed && moving && (e.job === "plant" || e.job === "defuse")) this._botFlash(e, now);
+      if (e.job === "guard" && this.using > 1 && e.arrived && !seen) e.send(this.spike.x, this.spike.z, "guard");
+      if (!e.arrived || seen || moving || now < e.blindUntil || e.wait > 0) return;
+      if (e.job === "plant" && !this.spike) {
+        const other = this.enemies.some((o) => o !== e && o.busy > 0);
+        if (other) return;
+        if (e.busy === 0) this.say("They are planting", 2);
+        e.busy += dt;
+        if (e.busy >= PLANT) this._spikeDown(e.x, e.z, now);
+      } else if (e.job === "defuse" && this.spike) {
+        if (Math.hypot(e.x - this.spike.x, e.z - this.spike.z) > REACH) return e.send(this.spike.x, this.spike.z, "defuse");
+        if (e.busy === 0) {
+          this.say("They are defusing", 2);
+          this.noise("defuse", this.spike);
         }
-        return false;
+        e.busy += dt;
+        if (e.busy >= DEFUSE) this._lose("defused", "They defused the spike", now);
       }
-      const [x, z] = e.route[e.leg];
-      const far = Math.hypot(x - e.x, z - e.z), step = Math.min(far, BOT_SPEED * dt);
-      e.facing = heading([e.x, e.z], [x, z]);
-      if (far > 0) {
-        e.x += ((x - e.x) / far) * step;
-        e.z += ((z - e.z) / far) * step;
+    }
+
+    // One flash per round, thrown over the last corner.
+    _botFlash(e, now) {
+      const p = this.spike || middle(this.site.plant), far = Math.hypot(p.x - e.x, p.z - e.z);
+      if (far > 13 || Math.hypot(this.range.eyeX - p.x, this.range.eyeZ - p.z) > 11) return;
+      this.flashed = true;
+      this.belt.throwFlash({ x: e.x, y: e.y + 1.7, z: e.z }, { x: p.x, y: 2.4, z: p.z }, 0.95, now, false);
+    }
+
+    _burn(dt, now) {
+      const { belt, range } = this;
+      for (const e of this.enemies) {
+        const lost = belt.burn(e.x, e.z, e.y, dt);
+        if (!lost) continue;
+        e.hp -= lost;
+        e.busy = 0;
+        const f = belt.fires[0], a = Math.atan2(e.x - f.x, e.z - f.z);
+        if (e.arrived) {
+          const back = [e.job, this.spike && e.job !== "hold" ? 2.5 : 0];
+          e.send(f.x + Math.sin(a) * (f.radius + 1.2), f.z + Math.cos(a) * (f.radius + 1.2), ...back);
+          e.wait = 0;
+        }
       }
-      if (far - step < 0.05) e.leg++;
-      return true;
+      if (this._clearFallen(now)) this.takedown = "fire";
+      this.hp -= belt.burn(range.eyeX, range.eyeZ, this.walker.feet, dt);
+      if (this.hp <= 0 && this.pauseUntil === null) this._lose("burned", "You burned", now);
+    }
+
+    // Holding F: plant or defuse.
+    _use(dt, now) {
+      const r = this.range, { plant } = this.site, { spike } = this;
+      const still = r.wantUse && this.walker.steady && now >= this.usingUntil;
+      if (this.mode === "attack") {
+        if (spike) return;
+        const inZone = r.eyeX > plant.x0 && r.eyeX < plant.x1 && r.eyeZ > plant.z0 && r.eyeZ < plant.z1;
+        if (r.wantUse && !inZone) this.say("Stand inside the marked zone");
+        this.using = still && inZone ? this.using + dt : 0;
+        if (this.using >= PLANT) this._spikeDown(r.eyeX, r.eyeZ, now);
+        return;
+      }
+      if (!spike) return;
+      const near = Math.hypot(r.eyeX - spike.x, r.eyeZ - spike.z) < REACH;
+      if (r.wantUse && !near) this.say("Get closer to the spike");
+      if (!still || !near) {
+        if (this.using) spike.letGo();
+        this.using = 0;
+        return;
+      }
+      if (!this.using) this.noise("defuse", spike);
+      this.using += dt;
+      if (spike.defuse(dt)) this.endRound(true, "Spike defused", now);
+    }
+
+    _spikeDown(x, z, now) {
+      this.spike = new Spike(x, z, this.map.groundAt(x, z, 1));
+      this.using = 0;
+      this.range.goal = null;
+      this.noise("planted", this.spike);
+      if (this.mode === "attack") {
+        this.say("Planted. Hide where you can see the spike", 3);
+        for (const e of this.enemies) e.send(x, z, "defuse", between(this.rand, 1, 4));
+        for (let i = 0; i < rotators(this.level); i++) {
+          const [sx, sz] = this._farStart(), e = this._bot(sx, sz, 0);
+          e.send(x, z, "defuse", 2 + i * between(this.rand, 1.5, 4));
+          this.enemies.push(e);
+        }
+      } else {
+        this.say("Planted. Hold F at the spike to defuse", 3);
+        const posts = shuffle(this.site.spots.filter((s) => !s[2]), this.rand);
+        this.enemies.forEach((e, i) => {
+          e.send(posts[i][0], posts[i][1], "guard", 0.4);
+          e.watch = [x, z];
+        });
+      }
+      this._sync();
+    }
+
+    // Reinforcements never appear in front of you.
+    _farStart() {
+      const { range, map } = this, eye = { x: range.eyeX, y: range.eyeY + 1.6, z: range.eyeZ };
+      const hidden = map.data.reinforcements.filter(([x, z]) => Math.hypot(x - eye.x, z - eye.z) > 12 && map.ray(eye, { x: x - eye.x, y: 1.6 - eye.y, z: z - eye.z }) < 1);
+      return hidden[Math.floor(this.rand() * hidden.length)] || map.data.reinforcements[0];
+    }
+
+    _clock(dt, now) {
+      if (!this.spike) {
+        if (this.mode === "attack" && this.timeLeft <= 0) this._lose("time", "Time ran out", now);
+        return;
+      }
+      const event = this.spike.tick(dt);
+      if (event === "beep") this.noise("beep", this.spike);
+      if (event !== "boom") return;
+      this.noise("boom", this.spike);
+      this.belt.boom = { x: this.spike.x, z: this.spike.z, at: now };
+      if (this.mode === "attack") this.endRound(true, "The spike went off", now);
+      else this._lose("exploded", "The spike went off", now);
+    }
+
+    _lose(reason, text, now) {
+      this.deaths.push({ reason });
+      this.endRound(false, text, now);
     }
 
     _fall(e, watching, now) {
@@ -162,21 +306,18 @@
       this.endRound(false, this.firedMoving ? `Shot from ${place}. You fired while moving` : `Shot from ${place}`, now, 2);
     }
 
-    _plant(dt, now) {
-      const { plant } = this.site, r = this.range;
-      const inZone = r.eyeX > plant.x0 && r.eyeX < plant.x1 && r.eyeZ > plant.z0 && r.eyeZ < plant.z1;
-      if (!r.wantUse || !inZone || !this.walker.steady || !this.clear) {
-        if (r.wantUse && !this.clear) this.say(`Clear the site first, ${this.enemies.length} left`);
-        else if (r.wantUse && !inZone) this.say("Stand inside the marked zone");
-        this.planted = 0;
-        return;
-      }
-      this.planted += dt;
-      if (this.planted >= PLANT) this.endRound(true, `Spike planted on ${this.siteName}`, now, 1.8);
+    ability(slot, now) {
+      return this.pauseUntil !== null || this.belt.use(slot, now);
     }
 
+    tick(now, dt) {
+      if (this.pauseUntil !== null) this.belt.step(dt, now); // smoke keeps fading between rounds
+      super.tick(now, dt);
+    }
+
+    // ---- for the HUD ----
     get timeLeft() {
-      return Math.max(0, TIME[this.mode] - (this.time - this.startedAt));
+      return this.spike ? Math.max(0, this.spike.left) : Math.max(0, TIME[this.mode] - (this.time - this.startedAt));
     }
 
     get progress() {
@@ -185,41 +326,59 @@
 
     // Shown under the minimap.
     get objective() {
-      const n = this.enemies.length;
-      if (this.mode === "defend") return `${n} coming to ${this.siteName}`;
-      return this.clear ? `Plant on ${this.siteName}` : `${n} on ${this.siteName}`;
+      const n = this.enemies.length, s = this.siteName;
+      if (this.spike) return this.mode === "attack" ? `Guard the spike, ${n} left` : `Defuse on ${s}, ${n} left`;
+      if (this.mode === "defend") return `${n} coming to ${s}`;
+      return n ? `${n} on ${s}` : `Plant on ${s}`;
     }
 
-    get useShare() {
-      return this.planted / PLANT;
+    get action() {
+      if (!this.using) return null;
+      return this.mode === "attack" ? { label: "Planting", share: this.using / PLANT } : { label: "Defusing", share: this.spike.defused / DEFUSE };
     }
 
-    // Enemies you can see now, or saw a moment ago.
+    // Enemies you can see now, saw a moment ago, or have scanned.
     get spotted() {
-      return this.enemies.filter((e) => this.time - e.lastSeen < SEEN_FOR);
+      return this.enemies.filter((e) => this.time - e.lastSeen < SEEN_FOR || this.time < e.shownUntil);
     }
 
     summary() {
-      const counts = {};
-      for (const d of this.deaths) if (d.place) counts[d.place] = (counts[d.place] || 0) + 1;
+      const counts = {}, lost = {};
+      for (const d of this.deaths) {
+        if (d.place) counts[d.place] = (counts[d.place] || 0) + 1;
+        if (d.reason) lost[d.reason] = (lost[d.reason] || 0) + 1;
+      }
       const worst = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-      return Object.assign(this.shares(), { kind: "site", mode: this.mode, map: this.map.data.id, kills: this.kills, deaths: this.deaths, crossfires: this.crossfires, worst: worst ? { place: worst[0], times: worst[1] } : null });
+      return Object.assign(this.shares(), {
+        kind: "site", mode: this.mode, map: this.map.data.id, kit: this.belt.kit.id, kills: this.kills, deaths: this.deaths, crossfires: this.crossfires, lost,
+        abilities: this.given ? this.spent / this.given : 0, worst: worst ? { place: worst[0], times: worst[1] } : null,
+      });
     }
   }
 
-  // Look around without enemies.
+  // Look around without enemies, with abilities that never run out.
   class WalkDrill {
-    constructor(range, mapId) {
-      Object.assign(this, { range, done: false, hint: null, remaining: null });
-      this.map = range.level = AT.level(mapId);
+    constructor(range, mapId, kit) {
+      Object.assign(this, { range, done: false, hint: null, remaining: null, enemies: [], noises: [], time: 0, health: 100 });
+      const map = range.level = AT.level(mapId);
       this.walker = new AT.Walker(range);
-      const { x, z, yaw } = this.map.data.attackers;
+      const { x, z, yaw } = map.data.attackers;
       this.walker.placeAt(x, z, 0);
       range.yaw = yaw;
+      this.belt = new Toolbelt({
+        range, level: map, walker: this.walker, enemies: this.enemies, hp: 40, spike: null,
+        noise: (name, place) => this.noises.push({ name, place }), say: (text) => (this.hint = { text, until: this.time + 1.2 }),
+      }, kit || AT.kits.KITS[0], true);
     }
 
-    update(dt) {
+    update(dt, now) {
+      this.time = now;
       this.walker.step(dt);
+      this.belt.step(dt, now);
+    }
+
+    ability(slot, now) {
+      return this.belt.use(slot, now);
     }
 
     shoot() {
@@ -230,20 +389,30 @@
   // The view over the map while the countdown runs.
   function overlook(range, mapId) {
     const level = AT.level(mapId), { x, z, y, yaw, pitch } = level.data.overlook;
+    level.setExtra([]);
     Object.assign(range, { level, eyeX: x, eyeZ: z, eyeY: y, yaw, pitch });
+    return level.nav; // worked out once, before the first round needs it
   }
 
   const nextLevel = (level, wins) => AT.fight.nextLevel(level, wins, 5, 2);
 
+  const MODE_TIP = {
+    attack: ["Clean entries. Keep checking the same corners in the same order.", "Clear the closest corner first, then the far ones, and only then plant."],
+    defend: ["Good hold. Now try it from a new spot each round.", "Shoot, then change position. A bot that lost you has to find you again."],
+    retake: ["Strong retakes. Try the other role and see how it changes the way in.", "Take the site back first. Start the defuse only when nobody can see the spike."],
+  };
+
   function advice(s) {
-    if (s.deaths.filter((d) => d.planted).length > 1) return "They planted while you waited. When the footsteps stop, swing out and stop the plant.";
-    if (s.crossfires > 1) return `${s.crossfires} times, two or more bots could see you at once. Lean out a little at a time, so each step opens one new angle.`;
+    const late = (s.lost.exploded || 0) + (s.lost.time || 0);
+    if (late > 1) return "The clock beat you more than once. A defuse takes 7 seconds, so go in while at least 15 are left.";
+    if ((s.lost.defused || 0) > 1) return "They defused while you were away. After planting, stay where you can see the spike and listen for the defuse.";
+    if (s.crossfires > 1) return `${s.crossfires} times, two or more bots could see you at once. Lean out a little at a time so each step opens one new angle${s.kit === "controller" ? ", or smoke one side" : ""}.`;
+    if (s.abilities < 0.3 && s.wins < 5) return "You kept most of your abilities. Use one before you step out, not after you are hit.";
     if (s.worst && s.worst.times > 1) return `${s.worst.place} got you ${s.worst.times} times. Aim there before you step out.`;
     if (s.onMove > 0.3) return "Many shots went off while you were moving. Stop first, then click.";
     if (s.headshots < 0.25) return "Most hits were body shots. Keep the crosshair on the dark line on the walls, that is head height.";
-    if (s.wins >= 5) return s.mode === "attack" ? "Clean entries. Keep checking the same corners in the same order." : "Good hold. Now try it from a new spot each round.";
-    return s.mode === "attack" ? "Clear the closest corner first, then the far ones, and only then walk onto the site." : "Shoot, then change position. A bot that lost you has to find you again.";
+    return MODE_TIP[s.mode][s.wins >= 5 ? 0 : 1];
   }
 
-  AT.site = { SiteDrill, WalkDrill, overlook, ROUNDS, PLANT, nextLevel, value, format, advice };
+  AT.site = { SiteDrill, WalkDrill, overlook, ROUNDS, nextLevel, value, format, advice };
 })(globalThis);

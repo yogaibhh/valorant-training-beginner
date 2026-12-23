@@ -1,0 +1,221 @@
+// The player's abilities during a round: charges, and everything they leave in
+// the world. World metres, heights from the ground.
+(function (root) {
+  const AT = (root.AT = root.AT || {});
+  const { RAD, clamp } = AT.math;
+  const { FLOOR, headY } = AT.world;
+  const EYE = 1.6;
+  const SMOKE = { radius: 3, seconds: 14, reach: 32, fly: 0.7 };
+  const FIRE = { radius: 2.6, seconds: 6, reach: 22, fly: 0.6, perSecond: 50 };
+  const SCAN = { radius: 12, seconds: 3, reach: 30, fly: 0.5 };
+  const FLASH = { reach: 9, fly: 0.6, blind: 2, botBlind: 2.4, facing: 95, safe: 80 };
+  const WALL = { width: 3.8, deep: 0.36, height: 2.3, seconds: 18, holds: 4 };
+  const HEAL = { amount: 60, seconds: 3, top: 100 };
+  const PAUSE = 0.45; // seconds between two abilities
+
+  // host: { range, level, walker, enemies, hp, noise(name, place, options), say(text) }
+  class Toolbelt {
+    constructor(host, kit, endless) {
+      Object.assign(this, { host, kit, endless });
+      this.reset();
+    }
+
+    reset() {
+      this.charges = this.kit.slots.map(([, n]) => n);
+      Object.assign(this, { smokes: [], fires: [], scans: [], thrown: [], orbs: [], wall: null, boom: null, healing: 0, readyAt: 0 });
+      this.host.level.setExtra([]);
+      Object.assign(this.host.range, { smokes: this.smokes, orb: null, blind: 0 });
+    }
+
+    get left() {
+      return this.charges.reduce((a, b) => a + b, 0);
+    }
+
+    get slots() {
+      return this.kit.slots.map(([id, most], i) => ({ id, most, left: this.charges[i] }));
+    }
+
+    // Returns false when there is nothing to use.
+    use(slot, now) {
+      if (now < this.readyAt) return true;
+      if (!this.charges[slot]) return false;
+      const [id] = this.kit.slots[slot];
+      if (!this[`_${id}`](now)) return false;
+      if (!this.endless) this.charges[slot]--;
+      this.readyAt = now + PAUSE;
+      return true;
+    }
+
+    step(dt, now) {
+      const { range } = this.host;
+      range.blind = Math.max(0, range.blind - dt / FLASH.blind);
+      for (const t of this.thrown.filter((o) => now >= o.at)) t.land(now);
+      this.thrown = this.thrown.filter((o) => now < o.at);
+      for (const o of this.orbs.filter((p) => now >= p.at)) this._pop(o, now);
+      this.orbs = this.orbs.filter((o) => now < o.at);
+      this.smokes = range.smokes = this.smokes.filter((s) => now < s.until);
+      this.fires = this.fires.filter((f) => now < f.until);
+      this.scans = this.scans.filter((s) => now < s.until);
+      if (this.wall && now >= this.wall.until) this._dropWall();
+      this._show(now);
+      if (this.healing > 0) {
+        const part = Math.min(this.healing, (HEAL.amount / HEAL.seconds) * dt);
+        this.healing -= part;
+        this.host.hp = Math.max(this.host.hp, Math.min(HEAL.top, this.host.hp + part));
+      }
+    }
+
+    // Health lost to fire this frame by someone standing here.
+    burn(x, z, y, dt) {
+      return this.fires.some((f) => Math.hypot(f.x - x, f.z - z) < f.radius && Math.abs(f.y - y) < 1) ? FIRE.perSecond * dt : 0;
+    }
+
+    // A bot pushes against the barricade until it gives way.
+    batter(dt) {
+      if (this.wall && (this.wall.hold -= dt) <= 0) this._dropWall();
+    }
+
+    // Metres along the crosshair until a wall or the ground.
+    _sight(d, reach) {
+      const { range, level } = this.host, from = { x: range.eyeX, y: range.eyeY + EYE, z: range.eyeZ };
+      return Math.min(reach, level.ray(from, d), d.y < 0 ? from.y / -d.y : reach);
+    }
+
+    // Where the crosshair points, moved onto the floor.
+    _ground(reach) {
+      const { range, level } = this.host, d = range.forward(), far = this._sight(d, reach);
+      for (let t = far - 0.1; t > 0.6; t -= 0.25) {
+        const x = range.eyeX + d.x * t, z = range.eyeZ + d.z * t, h = Math.max(0, range.eyeY + EYE + d.y * t);
+        if (level.isFloor(x, z)) return { x, z, y: level.groundAt(x, z, h) };
+      }
+      return null;
+    }
+
+    _throw(reach, fly, now, land) {
+      const { range } = this.host, to = this._ground(reach);
+      if (!to) return false;
+      const from = { x: range.eyeX, y: range.eyeY + EYE - 0.2, z: range.eyeZ };
+      this.thrown.push({ from, to, start: now, at: now + fly, land: (when) => land(to, when) });
+      this.host.noise("throwing", to);
+      return true;
+    }
+
+    _smoke(now) {
+      return this._throw(SMOKE.reach, SMOKE.fly, now, (to, when) => {
+        this.smokes.push({ x: to.x, z: to.z, y: to.y + 1.2, radius: SMOKE.radius, start: when, until: when + SMOKE.seconds });
+        this.host.noise("smoke", to);
+      });
+    }
+
+    _fire(now) {
+      return this._throw(FIRE.reach, FIRE.fly, now, (to, when) => {
+        this.fires.push({ x: to.x, z: to.z, y: to.y, radius: FIRE.radius, start: when, until: when + FIRE.seconds });
+        this.host.noise("fire", to);
+      });
+    }
+
+    _scan(now) {
+      return this._throw(SCAN.reach, SCAN.fly, now, (to, when) => {
+        this.scans.push({ x: to.x, z: to.z, y: to.y, radius: SCAN.radius, start: when, until: when + 0.8 });
+        const found = this.host.enemies.filter((e) => Math.hypot(e.x - to.x, e.z - to.z) < SCAN.radius);
+        found.forEach((e) => (e.shownUntil = when + SCAN.seconds));
+        this.host.noise("scan", to);
+        this.host.say(found.length ? `${found.length} found` : "Nobody there");
+      });
+    }
+
+    _flash(now) {
+      const { range } = this.host, d = range.forward();
+      const from = { x: range.eyeX, y: range.eyeY + EYE, z: range.eyeZ };
+      const far = this._sight(d, FLASH.reach + 0.4) - 0.4;
+      if (far < 0.8) return false;
+      this.throwFlash(from, { x: from.x + d.x * far, y: Math.max(0.5, from.y + d.y * far), z: from.z + d.z * far }, FLASH.fly, now, true);
+      return true;
+    }
+
+    // Also used by bots, whose flashes only blind the player.
+    throwFlash(from, to, fly, now, mine) {
+      this.orbs.push({ from, to, start: now, at: now + fly, mine });
+      this.host.windup = fly;
+    }
+
+    _pop(o, now) {
+      const { range, level, enemies } = this.host;
+      const reaches = (p) => level.ray(o.to, { x: p.x - o.to.x, y: p.y - o.to.y, z: p.z - o.to.z }) >= 1;
+      const eye = { x: range.eyeX, y: range.eyeY + EYE, z: range.eyeZ };
+      const f = range.forward(), v = { x: o.to.x - eye.x, y: o.to.y - eye.y, z: o.to.z - eye.z };
+      const off = Math.acos(clamp((f.x * v.x + f.y * v.y + f.z * v.z) / (Math.hypot(v.x, v.y, v.z) || 1), -1, 1)) / RAD;
+      if (off < FLASH.safe && reaches(eye)) {
+        range.blind = 1;
+        this.host.say(o.mine ? "You flashed yourself" : "Flashed");
+      }
+      if (!o.mine) return;
+      let hit = 0;
+      for (const e of enemies) {
+        const turn = Math.abs(((Math.atan2(o.to.x - e.x, o.to.z - e.z) / RAD - e.heading() + 540) % 360) - 180);
+        if (turn > FLASH.facing || !reaches({ x: e.x, y: headY(e.bot) - FLOOR, z: e.z })) continue;
+        e.blindUntil = now + FLASH.botBlind;
+        e.seen = 0;
+        hit++;
+      }
+      if (hit) this.host.say(`${hit} blinded`);
+    }
+
+    _dash() {
+      const { walker, range } = this.host;
+      const a = range.yaw * RAD, side = range.wish, ahead = range.wish || range.wishAhead ? range.wishAhead : 1;
+      walker.startDash(Math.cos(a) * side + Math.sin(a) * ahead, Math.cos(a) * ahead - Math.sin(a) * side);
+      this.host.noise("dash");
+      return true;
+    }
+
+    _heal() {
+      if (this.host.hp >= HEAL.top) {
+        this.host.say("You are not hurt");
+        return false;
+      }
+      this.healing = HEAL.amount;
+      this.host.noise("heal");
+      return true;
+    }
+
+    // Set across the way you look, square to the map.
+    _wall(now) {
+      const { range, level } = this.host, a = range.yaw * RAD;
+      const alongZ = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a));
+      const s = Math.sign(alongZ ? Math.cos(a) : Math.sin(a)) * 1.9;
+      const x = range.eyeX + (alongZ ? 0 : s), z = range.eyeZ + (alongZ ? s : 0);
+      if (!level.isFloor(x, z)) {
+        this.host.say("No room here");
+        return false;
+      }
+      const y = level.groundAt(x, z, range.eyeY + 0.4), w = alongZ ? WALL.width : WALL.deep, d = alongZ ? WALL.deep : WALL.width;
+      const box = { kind: "barricade", x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + WALL.height, z0: z - d / 2, z1: z + d / 2 };
+      this.wall = { box, start: now, until: now + WALL.seconds, hold: WALL.holds };
+      level.setExtra([box]);
+      this.host.noise("wall", { x, z });
+      return true;
+    }
+
+    _dropWall() {
+      const { box } = this.wall;
+      this.wall = null;
+      this.host.level.setExtra([]);
+      this.host.noise("wallDown", { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 });
+    }
+
+    // Hands the renderer what is in the air and on the ground.
+    _show(now) {
+      const { range } = this.host;
+      const fly = (o) => {
+        const t = clamp((now - o.start) / (o.at - o.start), 0, 1), arc = 1.4 * t * (1 - t);
+        return { x: o.from.x + (o.to.x - o.from.x) * t, y: o.from.y + (o.to.y - o.from.y) * t + arc, z: o.from.z + (o.to.z - o.from.z) * t };
+      };
+      range.scene = { now, smokes: this.smokes, fires: this.fires, scans: this.scans, wall: this.wall, thrown: this.thrown.map(fly), spike: this.boom ? null : this.host.spike || null, boom: this.boom };
+      const orb = this.orbs[0] && fly(this.orbs[0]);
+      range.orb = orb ? { x: orb.x - range.eyeX, y: orb.y + FLOOR, z: orb.z - range.eyeZ } : null;
+    }
+  }
+
+  AT.Toolbelt = Toolbelt;
+})(globalThis);

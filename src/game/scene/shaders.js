@@ -71,6 +71,19 @@
         base *= 0.94 + 0.1 * fbm(vLocal.xy + vLocal.z);
         gloss = 0.1;
       }
+      if (vMaterial == 9) { // smoke: soft swirls, no hard light
+        float puff = fbm(vLocal.xy * 3.0 + vLocal.z * 2.0) + 0.5 * fbm(vLocal.zy * 6.0);
+        colour = vec4(pow(base * (0.55 + 0.6 * puff) * (0.85 + 0.25 * vLocal.y), vec3(1.0 / 2.2)), uFade);
+        return;
+      }
+      if (vMaterial == 10) { // flames: a rising noise cut out of a card, uTint is (time, seed)
+        float h = vLocal.y, across = abs(vLocal.x) * 2.0;
+        float n1 = fbm(vec2(vLocal.x * 4.0 + uTint.y * 9.0, h * 2.2 - uTint.x * 2.4));
+        float body = n1 * 1.5 + 0.8 - across * across * 1.9 - across * h * 0.5 - h * 1.25 - 0.5 * smoothstep(0.18, 0.0, h) * (0.4 + across);
+        if (body < 0.4) discard;
+        colour = vec4(mix(vec3(0.95, 0.28, 0.06), vec3(1.0, 0.86, 0.42), smoothstep(0.5, 1.0, body)), uFade * smoothstep(0.4, 0.55, body));
+        return;
+      }
       base = mix(base, uTint, uFlash);
       float sun = max(dot(n, uSunDir), 0.0) * mix(1.0, shade(), uLit);
       vec3 ambient = mix(vec3(0.34, 0.30, 0.27), vec3(0.50, 0.60, 0.74), n.y * 0.5 + 0.5);
