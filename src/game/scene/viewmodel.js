@@ -226,7 +226,7 @@
         const work = aimed([0.1, -0.72, 0.75], [0, 1, 0], 0.15);
         const k = soft(this.tuck);
         open = Math.max(open, k);
-        hand = between(hand, { ...work, at: [-0.03 + Math.sin(clock * 2.3) * 0.02, -0.17 + tap, 0.52] }, k);
+        hand = between(hand, { ...work, at: [-0.02 + Math.sin(clock * 2.3) * 0.02, -0.105 + tap, 0.6] }, k);
       }
       return { ...hand, mesh: open > 0.35 ? "openHand" : wraps ? "wrapHand" : "cupHand", open, glow, mag };
     }
