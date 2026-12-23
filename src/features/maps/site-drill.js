@@ -13,7 +13,10 @@
   const RETAKE_TIMER = 40;
   const SEEN_FOR = 1.2;      // seconds a spotted bot stays on the minimap
   const REACH = 1.7;         // metres from the spike to defuse it
-  const FLASH_LEVEL = 4;     // bots throw a flash from this level on
+  const STRAFE_LEVEL = 2;    // bots sidestep in a fight from this level on
+  const HUNT_LEVEL = 3;      // one of them comes looking for you from this level on
+  const HUNT_PAUSE = 4;      // seconds between hunts
+  const FLASH_LEVEL = 3;     // bots throw a flash from this level on
   const enemies = (level) => (level <= 3 ? 2 : level <= 7 ? 3 : 4);
   const rotators = (level) => (level <= 5 ? 1 : 2);
   const middle = (p) => ({ x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2 });
@@ -59,6 +62,7 @@
       Object.assign(this, { spike: null, using: 0, usingUntil: 0, flashed: false, enemies: [] });
       range.goal = null;
       range.pitch = 0;
+      this.huntAt = 0;
       this.belt.reset();
       this.given += this.belt.left;
       this[`_${this.mode}`](enemies(this.level), rand);
@@ -113,6 +117,7 @@
 
     _bot(x, z, y) {
       const e = new MapBot(this.map, x, z, y, HEALTH);
+      e.speed = AT.fight.ramp(this.level, 3.6, 5);
       const route = this.site.routes[0];
       e.watch = this.mode === "retake" ? [this.site.guard.x, this.site.guard.z] : route[route.length - 2];
       e.facing = heading([x, z], e.watch);
@@ -135,6 +140,16 @@
     afterShot(now) {
       this.usingUntil = now + 0.4; // no planting or defusing while you shoot
       this._clearFallen(now);
+      this._hunt(now);
+    }
+
+    // Shooting gives your position away, and one bot comes to look.
+    _hunt(now) {
+      if (this.level < HUNT_LEVEL || now < this.huntAt || this.pauseUntil !== null) return;
+      const ready = this.enemies.filter((e) => e.arrived && (e.job === "hold" || e.job === "guard") && now - e.lastSeen > 1);
+      if (!ready.length || (ready.length === 1 && this.spike)) return; // the last one stays with the spike
+      this.huntAt = now + HUNT_PAUSE;
+      ready[Math.floor(this.rand() * ready.length)].send(this.range.eyeX, this.range.eyeZ, "hold", between(this.rand, 0.2, 0.8));
     }
 
     _clearFallen(now) {
@@ -165,7 +180,8 @@
         if (visible) e.lastSeen = now;
         if (seen) watching++;
         e.bot.revealed = !visible && now < e.shownUntil;
-        const moving = e.advance(seen, dt, now, (t) => belt.batter(t));
+        const walking = e.advance(seen, dt, now, (t) => belt.batter(t));
+        const moving = walking || (seen && this.level >= STRAFE_LEVEL && e.sidestep(dt, this.rand));
         this._work(e, seen, moving, dt, now);
         if (this.pauseUntil !== null) return;
         if (this.botFires(e.bot, e, seen, moving, dt, now)) return this._fall(e, watching, now);
@@ -397,7 +413,7 @@
     return level.nav; // worked out once, before the first round needs it
   }
 
-  const nextLevel = (level, wins) => AT.fight.nextLevel(level, wins, 5, 2);
+  const nextLevel = (level, wins) => AT.fight.nextLevel(level, wins, 5, 2, ROUNDS);
 
   const MODE_TIP = {
     attack: ["Clean entries. Keep checking the same corners in the same order.", "Clear the closest corner first, then the far ones, and only then plant."],

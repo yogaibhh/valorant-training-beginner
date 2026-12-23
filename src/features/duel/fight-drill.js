@@ -12,9 +12,9 @@
     constructor(range, rand, weapon, level, rounds) {
       super(range, rand, weapon);
       Object.assign(this, { level, rounds, round: 0, wins: 0, losses: 0, triggers: 0, running: 0, landed: 0, pauseUntil: null });
-      this.reaction = ramp(level, 1.15, 0.4);
-      this.aim = ramp(level, 0.26, 0.6);
-      this.headChance = ramp(level, 0.03, 0.16);
+      this.reaction = ramp(level, 0.95, 0.28);
+      this.aim = ramp(level, 0.32, 0.78);
+      this.headChance = ramp(level, 0.05, 0.3);
       this.walker = new AT.Walker(range);
       this.walker.top = weapon.kick.speed;
       this.walker.steadyBelow = weapon.kick.steadyBelow;
@@ -99,7 +99,7 @@
       m.seen = seen ? m.seen + dt : Math.max(0, m.seen - 2 * dt);
       if (!seen || m.seen < this.reaction || now < m.nextShot) return false;
       m.burst = (m.burst + 1) % 4;
-      m.nextShot = now + (m.burst ? 0.103 : 0.45);
+      m.nextShot = now + (m.burst ? 0.103 : ramp(this.level, 0.45, 0.28));
       this.heard = bot;
       const chance = this.aim * (1 - 0.5 * Math.min(1, this.walker.share)) * (moving ? 0.3 : 1);
       if (this.rand() >= chance) return false;
@@ -125,8 +125,9 @@
     }
   }
 
-  // Win enough rounds to face faster bots, lose too many to get slower ones.
-  const nextLevel = (level, wins, up, down) => clamp(level + (wins >= up ? 1 : wins <= down ? -1 : 0), 1, TOP_LEVEL);
+  // Win enough rounds to face better bots, lose too many to get easier ones.
+  // A perfect set skips a level.
+  const nextLevel = (level, wins, up, down, perfect = Infinity) => clamp(level + (wins >= perfect ? 2 : wins >= up ? 1 : wins <= down ? -1 : 0), 1, TOP_LEVEL);
   const value = (s) => s.level * 100 + s.wins;
   const format = (v) => `Level ${Math.floor(v / 100)}, ${v % 100} wins`;
 

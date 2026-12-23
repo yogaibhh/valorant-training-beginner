@@ -162,6 +162,7 @@ test("reaching the goal ends the match, and abilities come back", () => {
   assert.ok(d.done);
   const s = d.summary();
   assert.equal(s.place, 1);
-  assert.equal(deathmatch.levelAfter(s), 2);
+  assert.equal(deathmatch.levelAfter(s), 3, "a clear win skips a level");
+  assert.equal(deathmatch.levelAfter({ ...s, deaths: 30 }), 2);
   assert.equal(deathmatch.levelAfter({ ...s, level: 3, place: 7 }), 2);
 });

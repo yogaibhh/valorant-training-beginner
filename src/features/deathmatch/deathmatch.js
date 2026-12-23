@@ -333,9 +333,11 @@
   }
 
   // Top third: better bots next time. Bottom third: easier ones.
+  // Winning with twice as many kills as deaths skips a level.
   function levelAfter(s) {
     const third = s.players / 3;
-    return nextLevel(s.level, s.place <= third ? 1 : s.place > 2 * third ? -1 : 0, 1, -1);
+    const result = s.place === 1 && s.kills >= 2 * s.deaths ? 2 : s.place <= third ? 1 : s.place > 2 * third ? -1 : 0;
+    return nextLevel(s.level, result, 1, -1, 2);
   }
 
   function advice(s) {

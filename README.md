@@ -32,7 +32,7 @@ The spike takes 4 seconds to plant and 45 seconds to go off. A defuse takes 7 se
 | Duelist | Flash, 2 uses | Dash |
 | Sentinel | Barricade | Heal |
 
-These are general tools made for this trainer, not the abilities of any Valorant agent. From level 4 the bots throw flashes too.
+These are general tools made for this trainer, not the abilities of any Valorant agent. From level 3 the bots throw flashes too.
 
 Afterwards you see on the plan where you were shot and from where.
 
@@ -44,6 +44,7 @@ Everyone against everyone on Dermaga. The bots hunt each other as much as they h
 
 - **Quick:** first to 20 kills, or 5 minutes. **Full:** first to 40 kills, or 9 minutes.
 - 6, 9 or 13 bots. They move up a level when you finish in the top third and down when you finish in the bottom third.
+- Better bots stop before they fire, back off to reload or heal, and come looking when they hear you.
 - You come back after 2 seconds, away from the others, and cannot be hurt for 1.5 seconds or until you fire.
 - Whoever goes down drops a green cross that restores health and ammo.
 - All 20 guns are free. Press **B** to pick one. The match waits while the menu is open.
@@ -54,6 +55,10 @@ Everyone against everyone on Dermaga. The bots hunt each other as much as they h
 | Smoke | Flash, 2 uses | Dash | Fire | Scan | Barricade | Heal |
 
 Bots use flash, smoke, fire, dash and heal, but not scan or the barricade.
+
+## Bot levels
+
+Duels, map rounds and deathmatch each have a bot level from 1 (easy) to 10 (brutal). You can pick it yourself, and it moves with your results. A perfect set or a clear deathmatch win skips a level. Higher levels react faster, aim better and run faster. On the map they also sidestep from level 2, and hunt you after you shoot from level 3.
 
 ## Getting started
 

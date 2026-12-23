@@ -143,7 +143,7 @@ details section + section { margin-top: 40px; }
 .pick[aria-pressed="true"] { background: var(--raised); border-color: var(--red); }
 .pick b { font-size: 21px; }
 .pick span { font: 14px/1.35 "Segoe UI", sans-serif; color: var(--soft); }
-.dm-guns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dm-guns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .dm-guns select { width: 100%; }
 .dm-go { display: flex; align-items: center; gap: 22px; margin-top: 28px; }
 .dm-skills { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; }

@@ -34,7 +34,8 @@
 .kit-about li b { font: 600 15px/22px var(--display); text-align: center; background: var(--ink); color: var(--navy); }
 .kit-about strong { color: var(--ink); font-weight: 600; }
 .modes { display: grid; }
-.mode { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.mode { display: grid; grid-template-columns: 1fr auto auto; gap: 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.mode.walk { grid-template-columns: 1fr auto; }
 .mode h3 { font-size: 22px; }
 .mode p { font-size: 14px; line-height: 1.4; }
 .mode .muted { margin-top: 2px; }

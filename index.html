@@ -47,6 +47,7 @@
           <div>
             <h3>Bot duel</h3>
             <p id="duel-last"></p>
+            <div id="duel-level"></div>
           </div>
           <button id="duel" class="quiet">Start duel</button>
         </div>
@@ -65,6 +66,7 @@
           <div class="dm-guns">
             <label>Main gun <select id="dm-primary"></select></label>
             <label>Sidearm <select id="dm-sidearm"></select></label>
+            <div id="dm-level"></div>
           </div>
           <div class="dm-go"><button id="dm-start" class="primary play">Start</button><p id="dm-last" class="muted"></p></div>
         </div>
@@ -89,10 +91,10 @@
           <div id="kits" class="kits" role="group" aria-label="Role"></div>
           <div id="kit-about" class="kit-about"></div>
           <div class="modes">
-            <div class="mode"><div><h3>Attack</h3><p>Clear a site, plant, then guard the spike.</p><p id="attack-last" class="muted"></p></div><button id="attack" class="primary">Start</button></div>
-            <div class="mode"><div><h3>Defend</h3><p>Stop the plant, or defuse in time.</p><p id="defend-last" class="muted"></p></div><button id="defend" class="primary">Start</button></div>
-            <div class="mode"><div><h3>Retake</h3><p>The spike is already down. Win the site back and defuse.</p><p id="retake-last" class="muted"></p></div><button id="retake" class="primary">Start</button></div>
-            <div class="mode"><div><h3>Walk around</h3><p>No enemies and endless abilities. Learn the routes first.</p></div><button id="walk" class="quiet">Explore</button></div>
+            <div class="mode"><div><h3>Attack</h3><p>Clear a site, plant, then guard the spike.</p><p id="attack-last" class="muted"></p></div><div id="attack-level"></div><button id="attack" class="primary">Start</button></div>
+            <div class="mode"><div><h3>Defend</h3><p>Stop the plant, or defuse in time.</p><p id="defend-last" class="muted"></p></div><div id="defend-level"></div><button id="defend" class="primary">Start</button></div>
+            <div class="mode"><div><h3>Retake</h3><p>The spike is already down. Win the site back and defuse.</p><p id="retake-last" class="muted"></p></div><div id="retake-level"></div><button id="retake" class="primary">Start</button></div>
+            <div class="mode walk"><div><h3>Walk around</h3><p>No enemies and endless abilities. Learn the routes first.</p></div><button id="walk" class="quiet">Explore</button></div>
           </div>
         </div>
       </div>
@@ -257,6 +259,7 @@
 <script src="src/app/drill-icons.js"></script>
 <script src="src/app/hud.js"></script>
 <script src="src/app/soundscape.js"></script>
+<script src="src/app/level-picker.js"></script>
 <script src="src/app/armory.js"></script>
 <script src="src/app/stage.js"></script>
 <script src="src/app/lobby.js"></script>

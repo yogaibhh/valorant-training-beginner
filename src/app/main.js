@@ -76,7 +76,8 @@
     $("main-gun").replaceChildren(...AT.recoil.WEAPONS.map((w) =>
       h("option", { value: w.id, selected: w.id === store.data.mainGun }, w.name)));
     const last = (store.data.history.duel || []).slice(-1)[0];
-    $("duel-last").textContent = `Bot level ${store.data.duelLevel} of ${AT.duel.TOP_LEVEL}` + (last ? `, last time you won ${last.value % 100} of ${AT.duel.ROUNDS}` : "");
+    $("duel-last").textContent = last ? `Last time you won ${last.value % 100} of ${AT.duel.ROUNDS}` : "";
+    $("duel-level").replaceChildren(AT.levelPicker(store.data.duelLevel, (duelLevel) => store.save({ duelLevel })));
   }
 
   // Daily program

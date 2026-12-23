@@ -1,15 +1,17 @@
 // A deathmatch bot: roams the map, fights whoever it sees (you or another
-// bot), uses abilities and comes back after it goes down.
+// bot), backs off to reload or heal, uses abilities and comes back after it goes down.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { RAD, between } = AT.math;
   const { ramp, HEALTH } = AT.fight;
   const { damageAt } = AT.recoil;
   const LOOK_EVERY = 0.12;  // seconds between looking around
-  const VIEW = 75;          // degrees to each side
+  const STOPS = 4;          // from this skill on it never fires while stepping aside
+  const VIEW = 80;          // degrees to each side
   const CLOSE = 4;          // metres at which it notices you from any side
-  const HEARS = 20;         // metres
-  const STRAFE = 2.6;
+  const HEARS = 28;         // metres
+  const REMEMBERS = 4;      // seconds it still expects someone where it last saw them
+  const HURT = 65;          // health at which it would rather hide
   const DASH = { speed: 20, seconds: 0.2 };
   const GUNS = ["vandal", "phantom", "spectre", "bulldog", "guardian", "stinger", "sheriff", "ghost", "ares", "bucky"];
   const STRONG = ["operator", "marshal", "judge", "odin"]; // only for better bots
@@ -18,9 +20,16 @@
     constructor(game, name, skill) {
       super(game.map, 0, 0, 0, HEALTH);
       Object.assign(this, { game, name, skill, kills: 0, deaths: 0, alive: false, respawnAt: 0, safeUntil: 0 });
-      this.reaction = ramp(skill, 1.05, 0.32);
-      this.aim = ramp(skill, 0.24, 0.62);
-      this.headChance = ramp(skill, 0.04, 0.2);
+      this.reaction = ramp(skill, 0.72, 0.17);
+      this.ready = ramp(skill, 0.85, 0.45);     // share of that when it expected you
+      this.aim = ramp(skill, 0.36, 0.92);
+      this.tracking = ramp(skill, 0.6, 0.9);    // share that still hits someone running
+      this.headChance = ramp(skill, 0.08, 0.42);
+      this.gap = ramp(skill, 0.42, 0.24);       // seconds between bursts
+      this.curious = ramp(skill, 0.12, 0.45);   // chance to go and look after a shot
+      this.careful = ramp(skill, 0.1, 0.8);     // chance to back off when it should
+      this.speed = ramp(skill, 4, 5.2);
+      this.strafe = ramp(skill, 2.6, 4);
       this.lookIn = game.rand() * LOOK_EVERY;
     }
 
@@ -28,7 +37,7 @@
       const { rand } = this.game, guns = this.skill >= 5 ? GUNS.concat(STRONG) : GUNS;
       this.weapon = AT.recoil.find(guns[Math.floor(rand() * guns.length)]);
       Object.assign(this, { x, z, y: 0, hp: HEALTH, alive: true, target: null, known: null, seen: 0, burst: 0, nextShot: 0, ammo: this.weapon.mag,
-        blindUntil: -9, lostAt: -9, shownUntil: -9, path: [], wait: 0, healing: 0, dash: null, strafing: false, phase: 0, side: 1, facing: rand() * 360 });
+        blindUntil: -9, lostAt: -9, shownUntil: -9, path: [], wait: 0, healing: 0, dash: null, retreat: 0, coverAt: 0, quick: 1, strafing: false, phase: 0, side: 1, facing: rand() * 360 });
       this.skillAt = now + this._skillGap();
       this.bot.gun = this.weapon.id;
       this.bot.down = false;
@@ -52,6 +61,7 @@
       }
       if (this.dash) this._dashOn(dt);
       if (now >= this.skillAt) this._useSkill(now);
+      if (this.retreat) return this._backOff(dt, now);
       if (this.target) return this._fight(dt, now);
       this.seen = Math.max(0, this.seen - 2 * dt);
       const fire = game.belt.fireAt(this.x, this.z, this.y);
@@ -83,6 +93,7 @@
       if (this.target !== old) {
         this.seen = 0;
         this.burst = 0;
+        this.quick = this.known && now - this.known.at < REMEMBERS ? this.ready : 1;
       }
     }
 
@@ -97,17 +108,48 @@
       this.known = { x: t.x, z: t.z, at: now };
       this.facing = AT.MapBot.heading([this.x, this.z], [t.x, t.z]);
       this.seen += dt;
-      this.phase -= dt;
-      if (this.phase <= 0) {
-        this.strafing = !this.strafing;
-        this.side = rand() < 0.5 ? -1 : 1;
-        this.phase = this.strafing ? between(rand, 0.3, 0.65) : between(rand, 0.6, 1.2);
+      if ((this.ammo <= 0 || this.hp < HURT) && now >= this.coverAt) {
+        this.coverAt = now + 5;
+        if (rand() < this.careful && this._hideFrom(t, now)) return;
       }
-      if (this.strafing) {
-        const a = this.facing * RAD;
-        if (!this._shift(Math.cos(a) * this.side * STRAFE * dt, -Math.sin(a) * this.side * STRAFE * dt)) this.phase = 0;
+      const moving = this.sidestep(dt, rand);
+      if (moving && this.skill >= STOPS) return; // stops first, then fires
+      if (this.seen >= this.reaction * this.quick && now >= this.nextShot) this._shoot(t, now);
+    }
+
+    // Looks for a spot close by that the other one cannot see.
+    _hideFrom(t, now) {
+      const { game } = this, { rand } = game;
+      if (!game.mayPlan()) return false;
+      for (let i = 0; i < 14; i++) {
+        const a = rand() * 2 * Math.PI, r = between(rand, 2, 6), x = this.x + Math.sin(a) * r, z = this.z + Math.cos(a) * r;
+        if (!this.level.isFloor(x, z) || game.sees(t, { x, z, y: this.level.groundAt(x, z, this.y) })) continue;
+        this.send(x, z, "hold");
+        if (this.arrived || this.path.length > 8) continue;
+        this.retreat = now + 3;
+        return true;
       }
-      if (this.seen >= this.reaction && now >= this.nextShot) this._shoot(t, now);
+      return false;
+    }
+
+    // On the way to cover, then reload, patch up and go back to where the fight was.
+    _backOff(dt, now) {
+      this.lostAt = -9;
+      if (!this.arrived && now < this.retreat) {
+        this.strafing = this.advance(false, dt, now, (s) => this.game.belt.batter(s));
+        return;
+      }
+      if (this.ammo < this.weapon.mag) this._reload(now);
+      if (this.hp < HURT && this.skillAt - now < 6) {
+        this.healing = 60;
+        this.skillAt = now + this._skillGap();
+        this.game.noise("heal", this);
+      }
+      Object.assign(this, { retreat: 0, target: null, strafing: false, wait: between(this.game.rand, 0.4, 1.4), lookIn: 0 });
+      if (this.known) {
+        this.facing = AT.MapBot.heading([this.x, this.z], [this.known.x, this.known.z]);
+        this.known.at = now;
+      }
     }
 
     _shoot(t, now) {
@@ -116,11 +158,11 @@
       this.ammo--;
       this.safeUntil = 0;
       this.burst = (this.burst + 1) % 4;
-      this.nextShot = now + (w.auto && this.burst ? 1 / w.rate : Math.max(1 / w.rate, 0.42));
+      this.nextShot = now + (w.auto && this.burst ? 1 / w.rate : Math.max(1 / w.rate, this.gap));
       game.fired(this, now);
       const far = Math.hypot(t.x - this.x, t.z - this.z), shotgun = w.category === "Shotgun";
       const reach = shotgun ? (far < 7 ? 1.6 : far < 12 ? 0.6 : 0.15) : Math.min(1, 1.25 - far / 45) * (w.auto ? 1 : 1.35);
-      if (rand() >= this.aim * reach * (t.moving ? 0.6 : 1) * (this.strafing ? 0.45 : 1)) return;
+      if (rand() >= this.aim * reach * (t.moving ? this.tracking : 1) * (this.strafing ? 0.45 : 1)) return;
       const head = !shotgun && rand() < this.headChance;
       game.hurt(t, damageAt(w, far, head ? "head" : "body") * (shotgun ? w.pellets * 0.55 : 1), this, { gun: w.id, head }, now);
     }
@@ -140,14 +182,14 @@
 
     // A shot nearby makes it curious.
     hear(by) {
-      if (this.target || this.game.rand() > 0.12 || Math.hypot(by.x - this.x, by.z - this.z) > HEARS || !this.game.mayPlan()) return;
+      if (this.target || this.retreat || this.game.rand() > this.curious || Math.hypot(by.x - this.x, by.z - this.z) > HEARS || !this.game.mayPlan()) return;
       this.send(by.x, by.z, "hold");
     }
 
     _roam() {
       const { game } = this, { rand } = game;
       if (!game.mayPlan()) return;
-      const prey = this.known || (rand() < 0.4 ? game.nearestTo(this) : null);
+      const prey = this.known || (rand() < this.curious + 0.3 ? game.nearestTo(this) : null);
       const [x, z] = prey ? [prey.x, prey.z] : game.spots[Math.floor(rand() * game.spots.length)];
       this.known = null;
       this.send(x, z, "hold", between(rand, 0, 1));
@@ -159,17 +201,9 @@
       this.send(fire.x + Math.sin(a) * r, fire.z + Math.cos(a) * r, "hold");
     }
 
-    // One step without a route. False if something is in the way.
-    _shift(dx, dz) {
-      const x = this.x + dx, z = this.z + dz, ground = this.level.groundAt(x, z, this.y);
-      if (Math.abs(ground - this.y) > 0.35 || !this.level.canMove(this.x, this.z, x, z, this.y, 0.3)) return false;
-      Object.assign(this, { x, z, y: ground });
-      return true;
-    }
-
     _dashOn(dt) {
       this.dash.left -= dt;
-      for (let i = 0; i < 4; i++) if (!this._shift((this.dash.x * DASH.speed * dt) / 4, (this.dash.z * DASH.speed * dt) / 4)) break;
+      for (let i = 0; i < 4; i++) if (!this.shift((this.dash.x * DASH.speed * dt) / 4, (this.dash.z * DASH.speed * dt) / 4)) break;
       if (this.dash.left <= 0) {
         this.dash = null;
         this.path = [];

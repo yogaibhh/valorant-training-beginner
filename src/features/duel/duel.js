@@ -82,7 +82,7 @@
     }
   }
 
-  const nextLevel = (level, wins) => AT.fight.nextLevel(level, wins, 9, 4);
+  const nextLevel = (level, wins) => AT.fight.nextLevel(level, wins, 9, 4, ROUNDS);
 
   function advice(s) {
     if (s.onMove > 0.3) return "Many of your shots went off while you were still moving. Let go of the movement keys, then click.";

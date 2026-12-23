@@ -84,7 +84,8 @@
     select("dm-primary", recoil.WEAPONS.filter((w) => !isPistol(w)), s.primary, keepGun);
     select("dm-sidearm", recoil.WEAPONS.filter(isPistol), s.sidearm, keepGun);
     const scores = (store.data.history.deathmatch || []).map((r) => r.value);
-    $("dm-last").textContent = `Bot level ${s.level} of ${AT.fight.TOP_LEVEL}${scores.length ? `, your best is ${Math.max(...scores)} kills` : ""}`;
+    $("dm-last").textContent = scores.length ? `Your best is ${Math.max(...scores)} kills` : "";
+    $("dm-level").replaceChildren(AT.levelPicker(s.level, (level) => save({ level })));
     if (!$("dm-skills").firstChild) $("dm-skills").append(...KIT.slots.map(([id, , back], i) => h("li", null,
       h("b", null, KIT.keys[i]), AT.abilityIcon(id), h("span", null, h("strong", null, AT.kits.ABILITIES[id].name), ` back after ${back} s`))));
   }

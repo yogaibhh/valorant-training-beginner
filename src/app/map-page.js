@@ -89,7 +89,7 @@
 
   function lastText(mode) {
     const last = (store.data.history[mode] || []).slice(-1)[0];
-    return `Bot level ${levelOf(mode)} of ${AT.fight.TOP_LEVEL}${last ? `, last time you won ${last.value % 100} of ${site.ROUNDS}` : ""}`;
+    return last ? `Last time you won ${last.value % 100} of ${site.ROUNDS}` : "";
   }
 
   function renderKits() {
@@ -108,7 +108,10 @@
 
   function render() {
     if (!$("map-plan").firstChild) $("map-plan").append(mapPlan.createPlan(AT.level(MAP), { labels: true }).svg);
-    for (const mode of MODES) $(`${mode}-last`).textContent = lastText(mode);
+    for (const mode of MODES) {
+      $(`${mode}-last`).textContent = lastText(mode);
+      $(`${mode}-level`).replaceChildren(AT.levelPicker(levelOf(mode), (level) => saveLevel(mode, level)));
+    }
     renderKits();
   }
 
