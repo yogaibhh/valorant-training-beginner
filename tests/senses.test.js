@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/maps/dermaga.data", "features/maps/lereng.data", "features/training/walker",
+for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/hearing", "game/range", "features/maps/dermaga.data", "features/maps/lereng.data", "features/training/walker",
   "features/training/drills", "features/training/movement", "features/training/listen", "features/maps/preaim"]) require(`../src/${f}.js`);
 const { AT } = globalThis;
 const { Range, math, world, preaim, listen, drills } = AT;

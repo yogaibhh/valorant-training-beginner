@@ -13,7 +13,7 @@
     data.grid.forEach((row, r) => {
       for (const run of row.matchAll(/\.+/g)) floor += `M${run.index * data.cell} ${r * data.cell}h${run[0].length * data.cell}v${data.cell}h-${run[0].length * data.cell}z`;
     });
-    const solid = level.boxes.filter((b) => !["building", "step", "roof"].includes(b.kind) && b.y0 < 1);
+    const solid = level.fixed.filter((b) => !["building", "step", "roof"].includes(b.kind) && b.y0 < 1);
     const middle = (p) => [X((p.x0 + p.x1) / 2), Y((p.z0 + p.z1) / 2)];
     const e = svg("svg", { viewBox: `0 0 ${width} ${depth}`, preserveAspectRatio: "xMinYMin", class: `map-plan${labels ? " labelled" : ""}`, role: "img", "aria-label": title || `${data.name} from above` },
       svg("path", { d: floor, class: "map-edge" }), svg("path", { d: floor, class: "map-floor" }),
@@ -38,8 +38,23 @@
     const view = svg("path", { d: "M0 0-6.3-5A8 8 0 0 1 6.3-5Z", class: "map-view" });
     const dots = svg("g", null);
     const spikeDot = svg("path", { d: "M0-1.7 1.5 0 0 1.7-1.5 0Z", class: "map-spike" });
-    plan.svg.append(spikeDot, dots, view, you);
-    function update(range, spotted, spike) {
+    const ring = svg("circle", { r: 0, class: "map-ring" });
+    plan.svg.append(ring, spikeDot, dots, view, you);
+    let radius = 0;
+
+    // How far away you can be heard right now. Grows at once, shrinks softly.
+    function showRing(range, now) {
+      const { loud } = range, reach = loud && now < loud.until ? loud.reach : 0;
+      radius = reach > radius ? radius + (reach - radius) * 0.45 : reach ? reach + (radius - reach) * 0.8 : radius * 0.8;
+      if (radius < 0.5) radius = 0;
+      ring.style.display = radius ? "" : "none";
+      ring.setAttribute("r", radius.toFixed(2));
+      ring.setAttribute("cx", plan.X(range.eyeX).toFixed(2));
+      ring.setAttribute("cy", plan.Y(range.eyeZ).toFixed(2));
+    }
+
+    function update(range, spotted, spike, now = 0) {
+      showRing(range, now);
       spikeDot.style.display = spike ? "" : "none";
       if (spike) spikeDot.setAttribute("transform", `translate(${plan.X(spike.x)} ${plan.Y(spike.z)})`);
       const turn = `translate(${plan.X(range.eyeX).toFixed(2)} ${plan.Y(range.eyeZ).toFixed(2)}) rotate(${range.viewYaw.toFixed(1)})`;

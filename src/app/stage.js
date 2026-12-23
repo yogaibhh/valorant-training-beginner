@@ -125,7 +125,7 @@
     KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
   };
   // Which ability a key belongs to, or -1.
-  const abilityOf = (code) => (job.drill.belt ? (job.drill.belt.kit.keys || AT.kits.KEYS).indexOf(code.replace("Key", "")) : -1);
+  const abilityOf = (code) => (job.drill.belt ? AT.kits.KEYS.indexOf(code.replace("Key", "")) : -1);
   const DUCK = ["KeyC", "ControlLeft", "ControlRight"];
   const WALK = ["ShiftLeft", "ShiftRight"];
   const WALK_SPEED = 0.55;

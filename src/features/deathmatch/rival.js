@@ -1,5 +1,5 @@
 // A deathmatch bot: roams the map, fights whoever it sees (you or another
-// bot), backs off to reload or heal, uses abilities and comes back after it goes down.
+// bot), backs off to reload, plays one of the four roles and comes back after it goes down.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { RAD, between } = AT.math;
@@ -9,7 +9,8 @@
   const STOPS = 4;          // from this skill on it never fires while stepping aside
   const VIEW = 80;          // degrees to each side
   const CLOSE = 4;          // metres at which it notices you from any side
-  const HEARS = 28;         // metres
+  const NOTICES = 0.35;     // of its curiosity, for each step or reload it hears
+  const LISTENS = 0.45;     // seconds it stops to look where a noise came from
   const REMEMBERS = 4;      // seconds it still expects someone where it last saw them
   const HURT = 65;          // health at which it would rather hide
   const DASH = { speed: 20, seconds: 0.2 };
@@ -17,9 +18,9 @@
   const STRONG = ["operator", "marshal", "judge", "odin"]; // only for better bots
 
   class Rival extends AT.MapBot {
-    constructor(game, name, skill) {
+    constructor(game, name, skill, kit) {
       super(game.map, 0, 0, 0, HEALTH);
-      Object.assign(this, { game, name, skill, kills: 0, deaths: 0, alive: false, respawnAt: 0, safeUntil: 0 });
+      Object.assign(this, { game, name, skill, kit, kills: 0, deaths: 0, alive: false, respawnAt: 0, safeUntil: 0 });
       this.reaction = ramp(skill, 0.72, 0.17);
       this.ready = ramp(skill, 0.85, 0.45);     // share of that when it expected you
       this.aim = ramp(skill, 0.36, 0.92);
@@ -38,7 +39,7 @@
       this.weapon = AT.recoil.find(guns[Math.floor(rand() * guns.length)]);
       Object.assign(this, { x, z, y, hp: HEALTH, alive: true, target: null, known: null, seen: 0, burst: 0, nextShot: 0, ammo: this.weapon.mag,
         blindUntil: -9, lostAt: -9, shownUntil: -9, path: [], wait: 0, healing: 0, dash: null, retreat: 0, coverAt: 0, quick: 1, strafing: false, phase: 0, side: 1, facing: rand() * 360 });
-      this.skillAt = now + this._skillGap();
+      this.skillAt = now + this._skillGap() / 2;
       this.bot.gun = this.weapon.id;
       this.bot.down = false;
     }
@@ -70,7 +71,7 @@
       if (fire && this.arrived) this._leave(fire);
       else if (this.arrived && this.wait <= 0 && now >= this.blindUntil) this._roam();
       if (this.ammo < this.weapon.mag / 2) this._reload(now);
-      this.strafing = this.advance(false, dt, now, (t) => game.belt.batter(t));
+      this.strafing = this.advance(false, dt, now, (t) => game.belt.batter(t, this.x, this.z));
     }
 
     // Keeps its target while it can see it, otherwise takes the nearest one in view.
@@ -138,11 +139,11 @@
     _backOff(dt, now) {
       this.lostAt = -9;
       if (!this.arrived && now < this.retreat) {
-        this.strafing = this.advance(false, dt, now, (s) => this.game.belt.batter(s));
+        this.strafing = this.advance(false, dt, now, (s) => this.game.belt.batter(s, this.x, this.z));
         return;
       }
       if (this.ammo < this.weapon.mag) this._reload(now);
-      if (this.hp < HURT && this.skillAt - now < 6) {
+      if (this.kit.id === "sentinel" && this.hp < HURT && this.skillAt - now < 6) {
         this.healing = 60;
         this.skillAt = now + this._skillGap();
         this.game.noise("heal", this);
@@ -185,10 +186,27 @@
       this.lookIn = Math.min(this.lookIn, 0.05);
     }
 
-    // A shot nearby makes it curious.
-    hear(by) {
-      if (this.target || this.retreat || this.game.rand() > this.curious || Math.hypot(by.x - this.x, by.z - this.z) > HEARS || !this.game.mayPlan()) return;
-      this.send(by.x, by.z, "hold");
+    // Knows where someone is without seeing them.
+    learn(f, now) {
+      if (this.target || !this.alive) return;
+      this.known = { x: f.x, z: f.z, at: now };
+      this.facing = AT.MapBot.heading([this.x, this.z], [f.x, f.z]);
+      this.lookIn = Math.min(this.lookIn, 0.05);
+    }
+
+    // A shot may make it come and look. Steps make it stop and turn around.
+    hear(by, reach, now) {
+      const { game } = this, far = Math.hypot(by.x - this.x, by.z - this.z);
+      if (far > reach || this.target || this.retreat || now < this.blindUntil) return;
+      const shot = reach > AT.hearing.REACH.step;
+      if (game.rand() > this.curious * (shot ? 1 : NOTICES)) return;
+      if (shot) {
+        if (game.mayPlan()) this.send(by.x, by.z, "hold");
+        return;
+      }
+      if (this.known && now - this.known.at < 1.5) return;
+      this.learn(by, now);
+      this.wait = Math.max(this.wait, LISTENS);
     }
 
     _roam() {
@@ -215,33 +233,58 @@
       }
     }
 
+    // Each role has its own moment. Looks again shortly if this was not it.
     _useSkill(now) {
-      const { game, target: t, known } = this, { rand, belt } = game;
-      this.skillAt = now + 1; // look again soon if there was no use for one
-      const goal = t || (known && now - known.at < 4 ? known : null);
-      const done = () => (this.skillAt = now + this._skillGap());
+      this.skillAt = now + 0.4;
       if (now < this.blindUntil) return;
-      if (t && this.hp < 80) {
-        const a = this.facing * RAD, side = rand() < 0.5 ? -1 : 1;
-        this.dash = { x: Math.cos(a) * side, z: -Math.sin(a) * side, left: DASH.seconds };
-        game.noise("dash", this);
-        return done();
-      }
-      if (!goal) {
-        if (this.hp >= 110) return;
-        this.healing = 60;
-        game.noise("heal", this);
-        return done();
-      }
-      const far = Math.hypot(goal.x - this.x, goal.z - this.z);
-      if (far < 6 || far > 24) return;
-      const on = (k) => ({ x: this.x + (goal.x - this.x) * k, z: this.z + (goal.z - this.z) * k });
-      const pick = rand();
+      const { target, known } = this, goal = target || (known && now - known.at < REMEMBERS ? known : null);
+      const far = goal ? Math.hypot(goal.x - this.x, goal.z - this.z) : 0;
+      if (this[`_${this.kit.id}`](goal, far, now)) this.skillAt = now + this._skillGap();
+    }
+
+    _controller(goal, far, now) {
+      if (!goal || far < 6 || far > 24) return false;
+      // Fire flushes out someone who hides, or someone who stands still.
+      const burn = !this.target || (!goal.moving && this.game.rand() < 0.5);
+      return burn ? this._lob("fire", goal, 1, now) : this._lob("smoke", goal, 0.6, now);
+    }
+
+    _initiator(goal, far, now) {
+      if (goal) return far > 6 && far < 24 && this._flash(goal, now);
+      const near = this.game.nearestTo(this);
+      return Boolean(near) && Math.hypot(near.x - this.x, near.z - this.z) < 26 && this._lob("scan", near, 0.8, now);
+    }
+
+    _duelist(goal, far, now) {
+      if (!this.target || this.hp >= 80) return Boolean(goal) && far > 6 && far < 24 && this._flash(goal, now);
+      const a = this.facing * RAD, side = this.game.rand() < 0.5 ? -1 : 1;
+      this.dash = { x: Math.cos(a) * side, z: -Math.sin(a) * side, left: DASH.seconds };
+      this.game.noise("dash", this);
+      return true;
+    }
+
+    _sentinel(goal, far, now) {
+      if (goal) return far > 5 && this.hp < 110 && this.game.belt.barricade(this, this, AT.MapBot.heading([this.x, this.z], [goal.x, goal.z]), now);
+      if (this.hp >= 110) return false;
+      this.healing = 60;
+      this.game.noise("heal", this);
+      return true;
+    }
+
+    // `part` is how far along the way to the goal it lands.
+    _towards(goal, part) {
       this.bot.throws = (this.bot.throws || 0) + 1;
-      if (pick < 0.5) belt.throwFlash({ x: this.x, y: this.y + 1.7, z: this.z }, { ...on(0.7), y: 2.3 }, 0.85, now, false, this);
-      else if (pick < 0.75 && !t) belt.lob("fire", this, on(1), now);
-      else belt.lob("smoke", this, on(0.6), now);
-      done();
+      return { x: this.x + (goal.x - this.x) * part, z: this.z + (goal.z - this.z) * part };
+    }
+
+    _lob(id, goal, part, now) {
+      this.game.belt.lob(id, this, this._towards(goal, part), now);
+      return true;
+    }
+
+    _flash(goal, now) {
+      this.game.belt.throwFlash({ x: this.x, y: this.y + 1.7, z: this.z }, { ...this._towards(goal, 0.7), y: 2.3 }, 0.85, now, false, this);
+      return true;
     }
   }
 

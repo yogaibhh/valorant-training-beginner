@@ -17,5 +17,9 @@
     { id: "duelist", name: "Duelist", slots: [["flash", 2], ["dash", 1]], about: "Go in first and take the fight." },
     { id: "sentinel", name: "Sentinel", slots: [["wall", 1], ["heal", 1]], about: "Close one side, hold the other, stay healthy." },
   ];
-  AT.kits = { ABILITIES, KITS, find: (id) => KITS.find((k) => k.id === id) || KITS[0], KEYS: ["Q", "E"] };
+  // Deathmatch has no rounds, so charges come back: seconds for each one.
+  const BACK = { smoke: 14, fire: 18, scan: 14, flash: 10, dash: 8, wall: 20, heal: 20 };
+  const find = (id) => KITS.find((k) => k.id === id) || KITS[0];
+  const refilling = (id) => ({ ...find(id), slots: find(id).slots.map(([ability, n]) => [ability, n, BACK[ability]]) });
+  AT.kits = { ABILITIES, KITS, BACK, KEYS: ["Q", "E"], find, refilling };
 })(globalThis);

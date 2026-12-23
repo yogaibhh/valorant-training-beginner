@@ -16,6 +16,8 @@
   const STRAFE_LEVEL = 2;    // bots sidestep in a fight from this level on
   const HUNT_LEVEL = 3;      // one of them comes looking for you from this level on
   const HUNT_PAUSE = 4;      // seconds between hunts
+  const SURPRISED = 1.3;     // a waiting bot that never heard you needs this much longer
+  const HEARD_FOR = 5;       // seconds it stays ready after hearing you
   const FLASH_LEVEL = 3;     // bots throw a flash from this level on
   const enemies = (level) => (level <= 3 ? 2 : level <= 7 ? 3 : 4);
   const rotators = (level) => (level <= 5 ? 1 : 2);
@@ -32,6 +34,7 @@
       this.order = shuffle(["A", "B", "A", "B", "A", "B"], rand);
       Object.assign(this, { kills: 0, deaths: [], enemies: [], crossfires: 0, spent: 0, given: 0, noises: [], spike: null });
       this.belt = new Toolbelt(this._host(), kit || AT.kits.KITS[0]);
+      this.footprint = new AT.hearing.Footprint(range, this.walker, (reach, now) => this._overheard(reach, now));
       this.startRound(0);
     }
 
@@ -140,6 +143,7 @@
     }
 
     afterShot(now) {
+      this.footprint.make(AT.hearing.ofGun(this.weapon.id), now);
       this.usingUntil = now + 0.4; // no planting or defusing while you shoot
       this._clearFallen(now);
       this._hunt(now);
@@ -177,17 +181,19 @@
       this._sync();
       range.busy = this.using > 0;
       belt.step(dt, now);
+      this.footprint.update(dt, now, this.gun);
       this.box.frame(now, range, this.walker, this.enemies);
       let watching = 0;
       for (const e of this.enemies) {
         const visible = range.canSee(e.bot), seen = visible && now >= e.blindUntil;
+        if (!visible) e.slow = e.arrived && !e.busy && now - e.lastSeen > HEARD_FOR && now - (e.heardAt || -9) > HEARD_FOR ? SURPRISED : 1;
         if (visible) e.lastSeen = now;
         if (seen) watching++;
         e.bot.revealed = !visible && now < e.shownUntil;
         e.bot.alert = seen || e.arrived || now - e.lastSeen < 1.5;
         e.bot.blind = now < e.blindUntil;
         e.bot.busy = e.arrived && e.busy > 0 && !seen;
-        const walking = e.advance(seen, dt, now, (t) => belt.batter(t));
+        const walking = e.advance(seen, dt, now, (t) => belt.batter(t, e.x, e.z));
         const moving = walking || (seen && this.level >= STRAFE_LEVEL && e.sidestep(dt, this.rand));
         this._work(e, seen, moving, dt, now);
         if (this.pauseUntil !== null) return;
@@ -196,6 +202,16 @@
       this._burn(dt, now);
       if (this.pauseUntil === null) this._use(dt, now);
       if (this.pauseUntil === null) this._clock(dt, now);
+    }
+
+    // Bots within reach of a noise you make get ready and turn to it.
+    _overheard(reach, now) {
+      const { eyeX: x, eyeZ: z } = this.range;
+      for (const e of this.enemies) {
+        if (Math.hypot(e.x - x, e.z - z) > reach) continue;
+        e.heardAt = now;
+        if (e.arrived && e.job !== "plant" && e.job !== "defuse") e.watch = [x, z];
+      }
     }
 
     // What a bot does once it is where it wants to be.
@@ -334,12 +350,13 @@
     }
 
     ability(slot, now) {
-      return this.pauseUntil !== null || this.belt.use(slot, now);
+      return this.pauseUntil !== null || this.belt.use(slot, now, this.footprint);
     }
 
     tick(now, dt) {
       if (this.pauseUntil !== null) this.belt.step(dt, now); // smoke keeps fading between rounds
       super.tick(now, dt);
+      if (this.done) this.map.setExtra([]);
     }
 
     // ---- for the HUD ----
@@ -396,16 +413,18 @@
         range, level: map, walker: this.walker, enemies: this.enemies, hp: 40, spike: null,
         noise: (name, place, extra) => this.noises.push({ name, place, extra }), say: (text) => (this.hint = { text, until: this.time + 1.2 }),
       }, kit || AT.kits.KITS[0], true);
+      this.footprint = new AT.hearing.Footprint(range, this.walker);
     }
 
     update(dt, now) {
       this.time = now;
       this.walker.step(dt);
       this.belt.step(dt, now);
+      this.footprint.update(dt, now);
     }
 
     ability(slot, now) {
-      return this.belt.use(slot, now);
+      return this.belt.use(slot, now, this.footprint);
     }
 
     shoot() {

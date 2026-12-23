@@ -1,15 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert");
-for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/training/drills", "features/training/walker", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
+for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/hearing", "game/range", "features/training/drills", "features/training/walker", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
   "features/duel/fight-drill", "features/maps/dermaga.data", "features/maps/lereng.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch"]) require(`../src/${f}.js`);
-const { math, Range, world, deathmatch, recoil, level: getLevel } = globalThis.AT;
+const { math, Range, world, deathmatch, recoil, kits, hearing, level: getLevel } = globalThis.AT;
 const DT = 1 / 60;
 const map = getLevel("dermaga");
 const ARMS = { primary: "vandal", sidearm: "ghost" };
 
-function match({ seed = 1, level = 1, bots = 9, length = "quick", player = null, watch = null, mapId = "dermaga" } = {}) {
+function match({ seed = 1, level = 1, bots = 9, length = "quick", kit = "controller", player = null, watch = null, mapId = "dermaga" } = {}) {
   const r = new Range(0.2), rand = math.rng(seed);
-  const d = new deathmatch.DeathmatchDrill(r, rand, ARMS, level, mapId, { bots, length });
+  const d = new deathmatch.DeathmatchDrill(r, rand, ARMS, level, mapId, { bots, length, kit });
   let now = 0;
   for (let n = 0; !d.done && n < 60 * 560; n++) {
     now += DT;
@@ -19,6 +19,7 @@ function match({ seed = 1, level = 1, bots = 9, length = "quick", player = null,
     d.release();
   }
   assert.ok(d.done, "the match ends");
+  assert.equal(d.map.extra.length, 0, "no barricade left behind");
   return { d, r, s: d.summary() };
 }
 
@@ -37,7 +38,7 @@ function runner({ delay = 0.75, error = 1.1, skills = false } = {}) {
     const target = r.bots.filter((b) => inView(b) && r.canSee(b)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
     seen = target ? seen + DT : 0;
     r.wishAhead = 0;
-    if (skills && now > usedAt + 2.5) { usedAt = now; d.ability(Math.floor(rand() * 7), now); if (rand() < 0.3) d.swap(); }
+    if (skills && now > usedAt + 2.5) { usedAt = now; d.ability(Math.floor(rand() * 2), now); if (rand() < 0.3) d.swap(); }
     if (target) {
       if (seen > delay && d.gun.steady && now > (d.nextTap || 0)) {
         const w = () => (rand() - 0.5) * 2 * error * math.RAD * Math.hypot(target.x, target.z);
@@ -88,7 +89,7 @@ test("a careful beginner does well on level 1 and has a hard time on level 10", 
 test("thirteen bots, all abilities and gun swaps, no surprises", () => {
   const seen = new Set(), used = new Set();
   const start = performance.now();
-  const { s, d } = match({ seed: 5, level: 6, bots: 13, player: runner({ skills: true }), watch: (d) => {
+  const { s, d } = match({ seed: 5, level: 6, bots: 13, kit: "initiator", length: "full", player: runner({ skills: true }), watch: (d) => {
     d.feed.splice(0).forEach((f) => seen.add(f.ability || "gun"));
     d.noises.splice(0).forEach((n) => used.add(n.name));
     assert.ok(d.hp <= 150 && Number.isFinite(d.range.eyeX));
@@ -100,8 +101,8 @@ test("thirteen bots, all abilities and gun swaps, no surprises", () => {
   assert.ok(deathmatch.advice(s));
 });
 
-function quiet() {
-  const r = new Range(0.2), d = new deathmatch.DeathmatchDrill(r, math.rng(1), ARMS, 1, "dermaga", { bots: 6, length: "full" });
+function quiet(kit = "controller") {
+  const r = new Range(0.2), d = new deathmatch.DeathmatchDrill(r, math.rng(1), ARMS, 1, "dermaga", { bots: 6, length: "full", kit });
   let now = 0;
   const run = (t) => { for (let k = 0; k < t; k += DT) d.update(DT, (now += DT)); };
   const freeze = () => d.rivals.forEach((f) => { f.update = () => {}; });
@@ -154,8 +155,8 @@ test("reaching the goal ends the match, and abilities come back", () => {
   freeze(); run(2);
   d.ability(0, now()); 
   const left = d.belt.charges[0];
-  run(18.2);
-  assert.ok(left === 0 && d.belt.charges[0] === 1, `left ${left}`);
+  run(kits.BACK.smoke + 0.2);
+  assert.ok(left === 1 && d.belt.charges[0] === 2, `left ${left}`);
   d.me.kills = 39;
   d.hurt(d.rivals[0], 500, d.me, { gun: "vandal", head: true }, now());
   run(2.6);
@@ -184,3 +185,73 @@ test("deathmatch works on the hillside too", () => {
   assert.ok(floating < all * 0.002, `${floating} of ${all} frames in the air`);
 });
 const insideWall = (level, f) => level.boxes.some((o) => f.x > o.x0 && f.x < o.x1 && f.z > o.z0 && f.z < o.z1 && f.y + 1 > o.y0 && f.y + 0.4 < o.y1);
+
+test("you only have your role's two abilities, and bots only use theirs", () => {
+  const does = { controller: ["smoke", "fire"], initiator: ["scan", "flash"], duelist: ["flash", "dash"], sentinel: ["wall", "heal"] };
+  const used = new Map();
+  for (const [i, k] of kits.KITS.entries()) {
+    const r = new Range(0.2), d = new deathmatch.DeathmatchDrill(r, math.rng(i + 1), ARMS, 6, "lereng", { bots: 9, kit: k.id });
+    assert.deepEqual(d.belt.slots.map((s) => s.id), does[k.id]);
+    assert.ok(d.belt.slots.every((s) => s.most > 0) && !d.belt.use(2, 1), "no third ability");
+    const count = {};
+    d.rivals.forEach((b) => (count[b.kit.id] = (count[b.kit.id] || 0) + 1));
+    assert.ok(Object.keys(count).length === 4 && Object.values(count).every((n) => n >= 2 && n <= 3), JSON.stringify(count));
+    const log = (name, by) => used.set(`${by.kit.id} ${name}`, true);
+    const { lob, throwFlash, barricade } = d.belt, noise = d.noise;
+    d.belt.lob = (id, by, ...a) => (log(id, by), lob.call(d.belt, id, by, ...a));
+    d.belt.throwFlash = (...a) => (log("flash", a[5]), throwFlash.apply(d.belt, a));
+    d.belt.barricade = (by, ...a) => { const ok = barricade.call(d.belt, by, ...a); if (ok) log("wall", by); return ok; };
+    d.noise = (name, place, extra) => { if (place && place.kit) log(name, place); noise.call(d, name, place, extra); };
+    for (let now = DT; now < 90; now += DT) { d.update(DT, now); d.noises.length = 0; }
+  }
+  for (const key of used.keys()) { const [role, name] = key.split(" "); assert.ok(does[role].includes(name), key); }
+  assert.equal(used.size, 8, [...used.keys()].join(", "));
+});
+
+test("barricades: everyone has one, bots never wall anyone in, bullets wear them down", () => {
+  const { d, r, run, freeze, now } = quiet("sentinel");
+  freeze(); run(2);
+  d.walker.placeAt(-20, 14, 0);
+  d.rivals.forEach((f, i) => Object.assign(f, { x: 20, z: 44 + i * 0.1 }));
+  Object.assign(r, { yaw: 0, pitch: 0 });
+  assert.equal(d.ability(0, now()), true);
+  assert.equal(d.belt.walls.length, 1);
+  const bot = Object.assign(d.rivals[0], { x: -18, z: 24, y: 0 });
+  assert.equal(d.belt.barricade(bot, bot, 0, now()), true);
+  assert.equal(map.extra.length, 2, "one each");
+  d.rivals[1].x = -18; d.rivals[1].z = 25.9;
+  assert.equal(d.belt.barricade(bot, bot, 0, now()), false, "someone stands there");
+  let shots = 0;
+  while (d.belt.walls.some((w) => !w.by) && shots < 40) { r.pitch = 0; if (d.press(now())) shots++; d.release(); run(0.4); }
+  assert.ok(shots >= 5 && shots <= 20, `${shots} bullets`);
+  d.belt.reset();
+  assert.equal(map.extra.length, 0);
+});
+
+test("noise: running and shooting carry, walking does not, and only bots in reach hear it", () => {
+  const { d, r, run, freeze, now } = quiet();
+  freeze(); run(3);
+  d.walker.placeAt(-20, 14, 0);
+  const heard = new Set();
+  d.rivals.forEach((f) => { f.hear = (by, reach) => { if (Math.hypot(by.x - f.x, by.z - f.z) <= reach) heard.add(f); }; });
+  const [near, far] = d.rivals;
+  d.rivals.forEach((f) => Object.assign(f, { x: 26, z: 48 }));
+  Object.assign(near, { x: -20, z: 26 });
+  Object.assign(far, { x: 10, z: 14 });
+  run(0.6); heard.clear();
+  assert.ok(now() >= r.loud.until, "silent while standing");
+  r.yaw = 0; r.wishAhead = 0.55; run(1);
+  assert.ok(now() >= r.loud.until && !heard.size, "silent while walking");
+  r.wishAhead = 1; run(0.6);
+  assert.ok(now() < r.loud.until && r.loud.reach === hearing.REACH.step);
+  assert.ok(heard.has(near) && !heard.has(far));
+  r.wishAhead = 0; run(1);
+  d.press(now());
+  assert.equal(r.loud.reach, hearing.REACH.shot);
+  assert.ok(heard.has(far), "a rifle carries further");
+  run(1); d.take("ghost"); run(1); d.release(); d.press(now());
+  assert.equal(r.loud.reach, hearing.REACH.silenced);
+  assert.equal(hearing.loudness(18, 19), 0);
+  assert.equal(hearing.loudness(18, 5), 1);
+  assert.equal(hearing.loudness(undefined, 99), 1);
+});

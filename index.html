@@ -76,10 +76,11 @@
           <div class="dm-go"><button id="dm-start" class="primary play">Start</button><p id="dm-last" class="muted"></p></div>
         </div>
         <div>
-          <h2>All seven abilities</h2>
-          <p>You carry every one, and they come back on their own. Bots flash, smoke, burn, dash and heal too.</p>
-          <ul id="dm-skills" class="dm-skills"></ul>
-          <p class="muted">B opens the guns, 1 and 2 or the scroll wheel switch, hold Tab for the score.</p>
+          <h2>Your role</h2>
+          <div id="dm-kits"></div>
+          <p>Bots play the four roles too, and only use what their role has. Abilities come back on their own. Hold Tab to see who plays what.</p>
+          <p>The ring on the minimap shows how far away you can be heard. Hold Shift to walk without a sound.</p>
+          <p class="muted">B opens the guns, 1 and 2 or the scroll wheel switch.</p>
         </div>
       </div>
     </section>
@@ -95,8 +96,7 @@
         </div>
         <div>
           <h2>Your role</h2>
-          <div id="kits" class="kits" role="group" aria-label="Role"></div>
-          <div id="kit-about" class="kit-about"></div>
+          <div id="kits"></div>
           <div class="modes">
             <div class="mode"><div><h3>Attack</h3><p>Clear a site, plant, then guard the spike.</p><p id="attack-last" class="muted"></p></div><div id="attack-level"></div><button id="attack" class="primary">Start</button></div>
             <div class="mode"><div><h3>Defend</h3><p>Stop the plant, or defuse in time.</p><p id="defend-last" class="muted"></p></div><div id="defend-level"></div><button id="defend" class="primary">Start</button></div>
@@ -245,6 +245,7 @@
 <script src="src/game/range.js"></script>
 <script src="src/game/level.js"></script>
 <script src="src/game/nav.js"></script>
+<script src="src/game/hearing.js"></script>
 <script src="src/game/scene/gun-shapes.js"></script>
 <script src="src/game/scene/mesh.js"></script>
 <script src="src/game/scene/pose.js"></script>
@@ -311,6 +312,7 @@
 <script src="src/app/soundscape.js"></script>
 <script src="src/app/level-picker.js"></script>
 <script src="src/app/map-pick.js"></script>
+<script src="src/app/kit-pick.js"></script>
 <script src="src/app/recap-view.js"></script>
 <script src="src/app/armory.js"></script>
 <script src="src/app/stage.js"></script>

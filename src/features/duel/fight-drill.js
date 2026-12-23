@@ -111,7 +111,7 @@
     // Returns true when this bullet took you down.
     botFires(bot, m, seen, moving, dt, now) {
       m.seen = seen ? m.seen + dt : Math.max(0, m.seen - 2 * dt);
-      if (!seen || m.seen < this.reaction || now < m.nextShot) return false;
+      if (!seen || m.seen < this.reaction * (m.slow || 1) || now < m.nextShot) return false;
       m.burst = (m.burst + 1) % 4;
       m.nextShot = now + (m.burst ? 0.103 : ramp(this.level, 0.45, 0.28));
       this.heard = bot;

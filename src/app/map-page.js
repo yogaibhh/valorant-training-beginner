@@ -15,7 +15,7 @@
   let app = null;
   const here = () => AT.mapPick.current();
   const prepare = (range) => site.overlook(range, here().id);
-  const kit = () => AT.kits.find(store.data.kit);
+  const kit = AT.kitPick.current;
   const levelOf = (mode) => (store.data.siteLevel || {})[mode] || 1;
 
   const setOn = (title, text, modes, level, onDone) => ({
@@ -96,19 +96,7 @@
     return last ? `Last time you won ${last.value % 100} of ${site.ROUNDS}` : "";
   }
 
-  function renderKits() {
-    const mine = kit();
-    $("kits").replaceChildren(...AT.kits.KITS.map((k) => h("button", { class: "kit", "aria-pressed": String(k === mine), onclick: () => choose(k.id) },
-      h("b", null, k.name), h("span", null, ...k.slots.map(([id]) => AT.abilityIcon(id))))));
-    $("kit-about").replaceChildren(h("p", null, mine.about), h("ul", null, ...mine.slots.map(([id, n], i) => h("li", null,
-      h("b", null, AT.kits.KEYS[i]), h("span", null, h("strong", null, `${AT.kits.ABILITIES[id].name}${n > 1 ? `, ${n} uses` : ""}. `), AT.kits.ABILITIES[id].about)))));
-  }
-
-  function choose(id) {
-    store.save({ kit: id });
-    renderKits();
-    [...$("kits").children][AT.kits.KITS.findIndex((k) => k.id === id)].focus();
-  }
+  const renderKits = () => $("kits").replaceChildren(...AT.kitPick.panel((id, n) => (n > 1 ? `, ${n} uses` : ""), renderKits));
 
   function render() {
     $("map-pick").replaceChildren(AT.mapPick.buttons(render));

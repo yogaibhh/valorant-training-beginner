@@ -99,8 +99,7 @@
       if (!belt) return;
       if (kitShown !== belt.kit) {
         kitShown = belt.kit;
-        $("hud-kit").classList.toggle("many", belt.slots.length > 2);
-        $("hud-kit").replaceChildren(...belt.slots.map((s, i) => h("div", { class: "slot" }, h("b", null, (belt.kit.keys || AT.kits.KEYS)[i]), AT.abilityIcon(s.id),
+        $("hud-kit").replaceChildren(...belt.slots.map((s, i) => h("div", { class: "slot" }, h("b", null, AT.kits.KEYS[i]), AT.abilityIcon(s.id),
           h("span", null, ...Array.from({ length: s.most }, () => h("i"))))));
       }
       belt.slots.forEach((s, i) => {
@@ -130,7 +129,7 @@
         minimap = Object.assign(AT.mapPlan.createMinimap(level), { level });
         $("hud-plan").replaceChildren(minimap.svg);
       }
-      minimap.update(job.range, (d && d.spotted) || [], d && d.spike);
+      minimap.update(job.range, (d && d.spotted) || [], d && d.spike, job.clock);
       const place = level.callout(job.range.eyeX, job.range.eyeZ);
       if (place) put("hud-place", place);
       put("hud-objective", (d && d.objective) || "");

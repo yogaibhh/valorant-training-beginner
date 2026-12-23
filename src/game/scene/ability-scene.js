@@ -12,7 +12,7 @@
     if (!s) return;
     const { now } = s, X = (x) => x - range.eyeX, Z = (z) => z - range.eyeZ;
     if (s.spike) spike(brush, s.spike, X, Z, now);
-    if (s.wall) wall(brush, s.wall, X, Z, now);
+    for (const w of s.walls || []) wall(brush, w, X, Z, now);
     for (const p of s.packs || []) pack(brush, p, X, Z, now);
     for (const t of s.thrown) {
       brush.tint([0.37, 0.89, 0.78], 1);

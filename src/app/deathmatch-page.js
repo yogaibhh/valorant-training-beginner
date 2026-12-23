@@ -14,13 +14,13 @@
   const save = (patch) => store.save({ deathmatch: Object.assign({}, store.data.deathmatch, patch) });
 
   function start() {
-    const { bots, length, level, primary, sidearm } = setup(), map = AT.mapPick.current().id;
+    const { bots, length, level, primary, sidearm } = setup(), map = AT.mapPick.current().id, role = AT.kitPick.current();
     let result;
     stage.run([{
       title: "Deathmatch", sens: store.data.sens, gun: primary,
-      text: "Everyone is against you, and against each other. Seven abilities on Q E X Z V G T, B opens the guns, Tab shows the score.",
+      text: `Everyone is against you, and against each other. You play ${role.name}: ${role.slots.map(([id], i) => `${AT.kits.KEYS[i]} is ${AT.kits.ABILITIES[id].name.toLowerCase()}`).join(", ")}. B opens the guns, Tab shows the score.`,
       prepare: (range) => AT.site.overlook(range, map),
-      create: (range) => new deathmatch.DeathmatchDrill(range, Math.random, { primary, sidearm }, level, map, { bots, length }),
+      create: (range) => new deathmatch.DeathmatchDrill(range, Math.random, { primary, sidearm }, level, map, { bots, length, kit: role.id }),
       onDone: (drill) => {
         result = drill.summary();
         store.addResult("deathmatch", result.kills);
@@ -36,8 +36,8 @@
   const place = (n) => ORDINAL[n] || `${n}th`;
 
   function boardTable(board) {
-    return h("table", { class: "score-table" }, h("tr", null, h("th", null, "Player"), h("th", null, "Kills"), h("th", null, "Deaths")),
-      ...board.map((f, i) => h("tr", { class: f.you ? "you" : "" }, h("td", null, `${i + 1}  ${f.name}`), h("td", null, String(f.kills)), h("td", null, String(f.deaths)))));
+    return h("table", { class: "score-table" }, h("tr", null, h("th", null, "Player"), h("th", null, "Role"), h("th", null, "Kills"), h("th", null, "Deaths")),
+      ...board.map((f, i) => h("tr", { class: f.you ? "you" : "" }, h("td", null, `${i + 1}  ${f.name}`), h("td", null, f.kit.name), h("td", null, String(f.kills)), h("td", null, String(f.deaths)))));
   }
 
   function show(s) {
@@ -46,7 +46,7 @@
     const shot = s.falls.filter((f) => f.from).slice(-12);
     const name = (id) => (AT.kits.ABILITIES[id] ? AT.kits.ABILITIES[id].name : recoil.find(id).name);
     page(
-      h("h2", null, `Deathmatch, bot level ${s.level}`),
+      h("h2", null, `Deathmatch, bot level ${s.level}, ${AT.kits.find(s.kit).name}`),
       h("div", { class: "big" }, `${place(s.place)} of ${s.players}`),
       h("p", null, `${deathmatch.advice(s)} ${move}`),
       h("div", { class: "stats" }, fact("Kills / deaths", `${s.kills} / ${s.deaths}`), fact("Headshots", drills.percent(s.headshots)),
@@ -78,7 +78,7 @@
   }
 
   function render() {
-    const s = setup(), { LENGTHS, CROWDS, KIT } = deathmatch;
+    const s = setup(), { LENGTHS, CROWDS } = deathmatch;
     choice("dm-length", Object.entries(LENGTHS).map(([id, l]) => [id, l.name, `${l.goal} kills or ${l.seconds / 60} minutes`]), s.length, (length) => save({ length }));
     choice("dm-bots", CROWDS.map((n) => [n, `${n} bots`, { 6: "Room to breathe", 9: "Busy", 13: "Full lobby" }[n]]), s.bots, (bots) => save({ bots }));
     const isPistol = (w) => w.category === "Sidearm";
@@ -88,8 +88,7 @@
     const scores = (store.data.history.deathmatch || []).map((r) => r.value);
     $("dm-last").textContent = scores.length ? `Your best is ${Math.max(...scores)} kills` : "";
     $("dm-level").replaceChildren(AT.levelPicker(s.level, (level) => save({ level })));
-    if (!$("dm-skills").firstChild) $("dm-skills").append(...KIT.slots.map(([id, , back], i) => h("li", null,
-      h("b", null, KIT.keys[i]), AT.abilityIcon(id), h("span", null, h("strong", null, AT.kits.ABILITIES[id].name), ` back after ${back} s`))));
+    $("dm-kits").replaceChildren(...AT.kitPick.panel((id, n) => `, ${n > 1 ? `${n} uses, each` : ""} back after ${AT.kits.BACK[id]} s`.replace(",  ", ", "), render));
   }
 
   function connect(a) {

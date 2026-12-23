@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/maps/dermaga.data", "features/recap/reasons", "features/recap/black-box"]) require(`../src/${f}.js`);
+for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/hearing", "game/range", "features/maps/dermaga.data", "features/recap/reasons", "features/recap/black-box"]) require(`../src/${f}.js`);
 const { Range, BlackBox, recap, math } = globalThis.AT;
 const open = { ray: () => 9 }, DT = 1 / 60;
 

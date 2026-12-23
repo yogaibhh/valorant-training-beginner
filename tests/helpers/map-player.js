@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
-for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/maps/dermaga.data", "features/maps/lereng.data", "features/training/walker",
+for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/hearing", "game/range", "features/maps/dermaga.data", "features/maps/lereng.data", "features/training/walker",
   "features/training/drills", "features/training/movement", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/duel/fight-drill", "features/abilities/kits.data", "features/abilities/toolbelt", "features/maps/spike", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/maps/site-drill"]) require(`../../src/${f}.js`);
 const { AT } = globalThis;
 const { Range, Walker, math, world, recoil, kits, site: siteMode } = AT;

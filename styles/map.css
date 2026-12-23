@@ -11,6 +11,8 @@
 .map-name { fill: var(--ink); font: 600 1.55px/1 var(--display); text-anchor: middle; paint-order: stroke; stroke: var(--navy); stroke-width: .5px; stroke-linejoin: round; }
 .map-you { fill: #00ffff; stroke: var(--navy); stroke-width: .3; }
 .map-view { fill: #ece8e13d; }
+#hud-plan svg { overflow: hidden; }
+.map-ring { fill: #ece8e11f; stroke: #ece8e1; stroke-width: .45; }
 .map-enemy { fill: var(--red); stroke: var(--navy); stroke-width: .25; }
 .map-spike { fill: #f2c14e; stroke: var(--navy); stroke-width: .3; }
 .map-shot { stroke: var(--red); stroke-width: .35; stroke-dasharray: .9 .6; }

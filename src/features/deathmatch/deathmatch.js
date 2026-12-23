@@ -1,10 +1,11 @@
-// Deathmatch: everyone against everyone, quick respawns, any gun, every ability.
+// Deathmatch: everyone against everyone, quick respawns, any gun, one role each.
 // First to the kill goal wins, or whoever leads when the clock runs out.
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { clamp, shuffle, RAD } = AT.math;
   const { FightDrill, HEALTH, TOP_LEVEL, nextLevel } = AT.fight;
-  const { Gun, find } = AT.recoil;
+  const { Gun, find, damageAt } = AT.recoil;
+  const { FLOOR } = AT.world;
   const EYE = 1.6;
   const LENGTHS = { quick: { goal: 20, seconds: 300, name: "Quick" }, full: { goal: 40, seconds: 540, name: "Full" } };
   const CROWDS = [6, 9, 13];
@@ -15,24 +16,21 @@
   const PACK = { seconds: 12, reach: 1.1, height: 1.2 };
   const NAMES = ["Kite", "Moss", "Pike", "Fern", "Dune", "Reed", "Birch", "Flint", "Cove", "Wren", "Slate", "Maple", "Quill"];
 
-  // Every ability at once. They come back on their own: [id, uses, seconds].
-  const KIT = {
-    id: "all", name: "Everything", keys: ["Q", "E", "X", "Z", "V", "G", "T"],
-    slots: [["smoke", 1, 18], ["flash", 2, 12], ["dash", 1, 8], ["fire", 1, 20], ["scan", 1, 20], ["wall", 1, 25], ["heal", 1, 25]],
-  };
-
   class DeathmatchDrill extends FightDrill {
-    constructor(range, rand, arms, level, mapId, { bots = 9, length = "full" } = {}) {
+    constructor(range, rand, arms, level, mapId, { bots = 9, length = "full", kit = "controller" } = {}) {
       super(range, rand, find(arms.primary), level, 1);
       this.map = range.level = AT.level(mapId);
       Object.assign(this, LENGTHS[length], { guns: {}, arms: [arms.primary, arms.sidearm], feed: [], packs: [], noises: [], falls: [], byGun: {}, used: 0, streak: 0, best: 0, plans: 0, hp: HEALTH, over: null });
       this.box = new AT.BlackBox(this.map);
       this.replay = null;
       this._collectSpots();
+      this.kit = AT.kits.refilling(kit);
       this.me = this._me();
-      this.rivals = shuffle(NAMES, rand).slice(0, bots).map((name, i) => new AT.Rival(this, name, clamp(level + (i % 3) - 1, 1, TOP_LEVEL)));
+      const roles = shuffle(AT.kits.KITS, rand); // as many of each as possible
+      this.rivals = shuffle(NAMES, rand).slice(0, bots).map((name, i) => new AT.Rival(this, name, clamp(level + (i % 3) - 1, 1, TOP_LEVEL), roles[i % roles.length]));
       this.fighters = [this.me, ...this.rivals];
-      this.belt = new AT.Toolbelt(this._host(), KIT);
+      this.belt = new AT.Toolbelt(this._host(), this.kit);
+      this.footprint = new AT.hearing.Footprint(range, this.walker, (reach) => this._spread(this.me, reach));
       this.fighters.forEach((f) => this._enter(f, 0));
       this.slot = 0;
       this._hold(this.arms[0], 0);
@@ -44,7 +42,7 @@
     _me() {
       const d = this, r = this.range;
       return {
-        name: "You", you: true, kills: 0, deaths: 0, alive: false, safeUntil: 0, respawnAt: 0,
+        name: "You", you: true, kit: d.kit, kills: 0, deaths: 0, alive: false, safeUntil: 0, respawnAt: 0,
         get x() { return r.eyeX; }, get z() { return r.eyeZ; }, get y() { return r.eyeY; },
         get hp() { return d.hp; }, set hp(v) { d.hp = v; },
         get moving() { return d.walker.share > 0.4; },
@@ -83,12 +81,13 @@
       const others = this.fighters.filter((f) => f !== who && f.alive);
       let best = null, most = -1;
       for (const [x, z, y] of shuffle(this.spots, this.rand).slice(0, 12)) {
+        if (this.belt && this.belt.walledIn(x, z)) continue;
         const near = others.reduce((m, f) => Math.min(m, Math.hypot(f.x - x, f.z - z)), 40);
         const seen = others.some((f) => Math.hypot(f.x - x, f.z - z) < 30 && this.sees(f, { x, z, y }));
         const score = near - (seen ? 25 : 0) + 30;
         if (score > most) [best, most] = [[x, z, y], score];
       }
-      return best;
+      return best || this.spots[0];
     }
 
     _enter(f, now) {
@@ -160,7 +159,7 @@
 
     ability(slot, now) {
       if (!this.me.alive) return true;
-      const before = this.belt.left, ok = this.belt.use(slot, now);
+      const before = this.belt.left, ok = this.belt.use(slot, now, this.footprint);
       if (this.belt.left < before) this.used++;
       return ok;
     }
@@ -169,6 +168,14 @@
     wound(bot, damage, now, zone) {
       const r = this.rivals.find((o) => o.bot === bot);
       if (r) this.hurt(r, damage, this.me, { gun: this.weapon.id, head: zone === "head" }, now);
+    }
+
+    // Bullets that end in a barricade wear it down.
+    land(traces, now) {
+      for (const { zone, point } of traces) if (!zone && this.belt.walls.length) {
+        this.belt.chip({ x: point.x + this.range.eyeX, y: point.y - FLOOR, z: point.z + this.range.eyeZ }, damageAt(this.weapon, Math.hypot(point.x, point.z), "body"));
+      }
+      return super.land(traces, now);
     }
 
     afterShot() {
@@ -232,23 +239,23 @@
       if (this.replay && this.over === null && now > this.replay.diedAt + SKIP_AFTER) this.me.respawnAt = now;
     }
 
-    // Bots nearby hear every shot, you hear the closest one.
+    // Everyone within reach hears a shot. You hear the closest one.
     fired(rival, now) {
       this.box.enemyShot(rival.bot, now);
-      const far = Math.hypot(rival.x - this.me.x, rival.z - this.me.z);
-      if (far < 34 && (!this.heard || far < this.heard.away)) this.heard = Object.assign(rival.bot, { away: far });
-      this._spread(rival, now);
-    }
-
-    _spread(by, now) {
+      const far = Math.hypot(rival.x - this.me.x, rival.z - this.me.z), reach = AT.hearing.ofGun(rival.weapon.id);
+      if (far < reach && (!this.heard || far < this.heard.away)) this.heard = Object.assign(rival.bot, { away: far });
       if (now < (this.quietUntil || 0)) return;
       this.quietUntil = now + 0.3;
-      for (const r of this.rivals) if (r !== by && r.alive) r.hear(by);
+      this._spread(rival, reach);
+    }
+
+    _spread(by, reach) {
+      for (const r of this.rivals) if (r !== by && r.alive) r.hear(by, reach, this.time);
     }
 
     pull(now) {
       const result = super.pull(now);
-      if (result) this._spread(this.me, now);
+      if (result) this.footprint.make(AT.hearing.ofGun(this.weapon.id), now);
       return result;
     }
 
@@ -259,12 +266,16 @@
       range.hurt = Math.max(0, (range.hurt || 0) - dt * 2.5);
       belt.step(dt, now);
       if (this.over !== null) {
-        if (now >= this.over) this.done = true;
+        if (now >= this.over) {
+          this.done = true;
+          this.map.setExtra([]);
+        }
         return;
       }
       if (this.me.alive) {
         this.walker.step(dt);
         this.gun.crouched = this.walker.crouched;
+        this.footprint.update(dt, now, this.gun);
         if (this.gun.ammo === 0) this.gun.reload(now);
       } else range.eyeY = Math.max(this.walker.feet - 1.1, range.eyeY - 3 * dt);
       if (this.me.alive) this.box.frame(now, range, this.walker, this.rivals.filter((r) => r.alive));
@@ -345,10 +356,10 @@
     summary() {
       const share = (n, of) => (of ? n / of : 0);
       return {
-        kind: "deathmatch", map: this.range.level.data.id, level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
+        kind: "deathmatch", kit: this.kit.id, map: this.range.level.data.id, level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
         shots: this.triggers, landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed), onMove: share(this.running, this.triggers),
         used: this.used, best: this.best, minutes: this.time / 60, falls: this.falls, behind: share(this.falls.filter((f) => f.behind).length, this.falls.length), why: this.falls.filter((f) => f.why).map((f) => f.why),
-        guns: Object.entries(this.byGun).sort((a, b) => b[1] - a[1]), board: this.board.map(({ name, kills, deaths, you }) => ({ name, kills, deaths, you: Boolean(you) })),
+        guns: Object.entries(this.byGun).sort((a, b) => b[1] - a[1]), board: this.board.map(({ name, kit, kills, deaths, you }) => ({ name, kit, kills, deaths, you: Boolean(you) })),
       };
     }
   }
@@ -371,5 +382,5 @@
     return "Strong match. Pick one gun and stay with it for a week.";
   }
 
-  AT.deathmatch = { DeathmatchDrill, LENGTHS, CROWDS, KIT, NAMES, levelAfter, advice };
+  AT.deathmatch = { DeathmatchDrill, LENGTHS, CROWDS, NAMES, levelAfter, advice };
 })(globalThis);

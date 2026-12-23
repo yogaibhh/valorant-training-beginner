@@ -40,9 +40,23 @@ The spike takes 4 seconds to plant and 45 seconds to go off. A defuse takes 7 se
 | Duelist | Flash, 2 uses | Dash |
 | Sentinel | Barricade | Heal |
 
-These are general tools made for this trainer, not the abilities of any Valorant agent. From level 3 the bots throw flashes too.
+You pick a role in the Map or Deathmatch tab. These are general tools made for this trainer, not the abilities of any Valorant agent. From level 3 the bots throw flashes too.
 
 Afterwards you see on the plan where you were shot and from where.
+
+### The sound ring
+
+A ring on the minimap shows how far away you can be heard right now. It works both ways: you only hear footsteps, shots and abilities when you are inside their reach, and they fade out near the edge. Bots only react to noises that reach them.
+
+| Sound | Reach |
+|---|---|
+| Walking with Shift, crouching | Silent |
+| Reloading, throwing an ability | 10 m |
+| Running, landing, dash, heal | 15 m |
+| Ghost, Phantom, Spectre | 26 m |
+| Other guns | 42 m |
+
+On the map, a bot that never heard you needs longer to react. In deathmatch, bots stop and turn towards your steps.
 
 ## Deathmatch
 
@@ -56,7 +70,8 @@ Everyone against everyone, on either map. The bots hunt each other as much as th
 - You come back after 3 seconds, or sooner with a click, away from the others, and cannot be hurt for 1.5 seconds or until you fire.
 - Whoever goes down drops a green cross that restores health and ammo.
 - All 20 guns are free. Press **B** to pick one. The match waits while the menu is open.
-- You carry all seven abilities, and they come back on their own.
+- You play one of the four roles, with only that role's two abilities. They come back on their own, 8 to 20 seconds each. Bots play the four roles too, and the score on **Tab** shows who plays what.
+- Bullets wear down a barricade.
 
 | Q | E | X | Z | V | G | T |
 |---|---|---|---|---|---|---|
@@ -132,7 +147,7 @@ Pick one address and stick with it. The browser keeps scores per address, so sco
 | C or Ctrl | Crouch |
 | Space | Jump |
 | R | Reload |
-| Q / E | Use your two abilities, on the map |
+| Q / E | Use your two abilities, on the map and in deathmatch |
 | F | Hold to plant or defuse |
 | 1 / 2 or scroll wheel | Switch between main gun and sidearm, in deathmatch |
 | B | Pick a gun, in deathmatch |
@@ -149,7 +164,7 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 | Tab | Contents |
 |---|---|
 | **Play** | A 10 minute warm-up that ends with two rounds on the map, daily missions, and 12 duels against a bot that shoots back |
-| **Deathmatch** | Up to 13 bots, every gun and every ability |
+| **Deathmatch** | Up to 13 bots, every gun, one of four roles |
 | **Map** | Attack, defend, retake or explore Dermaga and Lereng in one of four roles |
 | **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, pre-aim on the map, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
@@ -183,6 +198,7 @@ On a Radeon 780M at 1920 x 1200, Best look runs at 60 frames per second with 13 
 - Jump height, crouch height and crouch speed.
 - What a set of abilities costs in the buy phase drill (300 or 600, real agents differ), and how often rounds are won.
 - How sounds change with direction and distance.
+- How far each sound carries.
 - Ability sizes and times, and how bots move, hold and defuse.
 
 **Made for this project**
