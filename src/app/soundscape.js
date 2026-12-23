@@ -12,7 +12,8 @@
   function createSoundscape() {
     let was = null;
 
-    const panOf = (range, p) => Math.sin(Math.atan2(p.x, p.z) - range.viewYaw * RAD) * 0.85;
+    // Degrees from where you look, clockwise.
+    const bearingOf = (range, p) => Math.atan2(p.x, p.z) / RAD - range.viewYaw;
 
     // Adds up running distance and says when a foot comes down.
     function footfall(walk, x, z, dt, loud = LOUD_SPEED) {
@@ -47,7 +48,8 @@
         const x = enemy.x + range.eyeX, z = enemy.z + range.eyeZ;
         if (!was.bots.has(enemy)) was.bots.set(enemy, { x, z, far: STRIDE * 0.7 });
         const heard = footfall(was.bots.get(enemy), x, z, dt, BOT_LOUD);
-        if (heard && Math.hypot(enemy.x, enemy.z) < EARSHOT) AT.sound.step({ pan: panOf(range, enemy), far: true });
+        const far = Math.hypot(enemy.x, enemy.z);
+        if (heard && far < EARSHOT) AT.sound.step({ bearing: bearingOf(range, enemy), far });
       }
 
       if (gun.reloading && !was.reloading) AT.sound.reload(gun.id, drill.gun.reloadAt - job.clock);
@@ -59,12 +61,12 @@
 
       for (const { name, place, extra } of drill.noises ? drill.noises.splice(0) : []) {
         const p = place && { x: place.x - range.eyeX, z: place.z - range.eyeZ };
-        AT.sound[name](p && { pan: panOf(range, p), far: Math.hypot(p.x, p.z), ...extra });
+        AT.sound[name](p && { bearing: bearingOf(range, p), far: Math.hypot(p.x, p.z), ...extra });
       }
 
       // Flashes from abilities report themselves, only the flash drill needs this.
-      if (!drill.belt && range.orb && !was.orb) AT.sound.flashThrow({ pan: panOf(range, range.orb), seconds: drill.windup });
-      if (!drill.belt && !range.orb && was.orb) AT.sound.flashPop({ pan: panOf(range, was.orb), blind: range.blind > 0.9 });
+      if (!drill.belt && range.orb && !was.orb) AT.sound.flashThrow({ bearing: bearingOf(range, range.orb), seconds: drill.windup });
+      if (!drill.belt && !range.orb && was.orb) AT.sound.flashPop({ bearing: bearingOf(range, was.orb), blind: range.blind > 0.9 });
       was.orb = range.orb;
 
       if (drill.hp < was.hp || drill.died > was.died) AT.sound.hurt();
@@ -77,7 +79,7 @@
 
     // Bots carry a Vandal, unless they say otherwise.
     function enemyShot(range, bot) {
-      AT.sound.shot(bot.gun || "vandal", { far: true, pan: panOf(range, bot), gain: bot.away ? 1.25 / (1 + bot.away / 18) : 1 });
+      AT.sound.shot(bot.gun || "vandal", { far: true, bearing: bearingOf(range, bot), gain: bot.away ? 1.25 / (1 + bot.away / 18) : 1 });
     }
 
     return { update, enemyShot };

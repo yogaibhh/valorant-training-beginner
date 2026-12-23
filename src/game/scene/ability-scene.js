@@ -67,14 +67,12 @@
       tint([1, 0.3, 0.05], 1);
       fade(0.5 * end);
       put(mesh.patch, at(X(f.x), f.y + G + 0.02, Z(f.z), size, 1, size));
-      gl.disable(gl.CULL_FACE);
       fade(0.92 * end);
       for (let i = 0; i < 22; i++) {
         const a = i * 2.4, r = Math.sqrt((i + 0.5) / 22) * size * 0.86, tall = 1.1 + 0.5 * Math.sin(i * 5.1), x = X(f.x) + Math.cos(a) * r, z = Z(f.z) + Math.sin(a) * r, turn = -Math.atan2(x, z);
         tint([now + i * 0.37, i, 0], 1);
         put(mesh.flame, frame([Math.cos(turn) * 1.1, 0, Math.sin(turn) * 1.1], [0, tall * size / f.radius, 0], [-Math.sin(turn) * 1.1, 0, Math.cos(turn) * 1.1], [x, f.y + G, z]));
       }
-      gl.enable(gl.CULL_FACE);
     }
     for (const c of s.scans) {
       const t = 1 - (c.until - now) / 0.8;
@@ -84,7 +82,6 @@
       put(mesh.bubble, at(X(c.x), c.y + G + 0.6, Z(c.z), r, r * 0.5, r));
     }
     if (s.boom && now - s.boom.at < 1.2) {
-      gl.disable(gl.CULL_FACE); // it rolls over the player too
       const t = (now - s.boom.at) / 1.2;
       for (const [k, colour, alpha] of [[16, [1, 0.25, 0.06], 0.75], [10, [1, 0.5, 0.12], 0.85], [5, [1, 0.88, 0.55], 1]]) {
         tint(colour, 1);
@@ -92,7 +89,6 @@
         const r = k * ease(t * 1.6);
         put(mesh.bubble, at(X(s.boom.x), G + 1, Z(s.boom.z), r, r * 0.8, r));
       }
-      gl.enable(gl.CULL_FACE);
     }
     fade(1);
     gl.depthMask(true);

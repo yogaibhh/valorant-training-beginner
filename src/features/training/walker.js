@@ -52,7 +52,7 @@
       this._fall(dt);
       this.duck = clamp(this.duck + ((this.range.wantDuck ? 1 : -1) * dt) / CROUCH_TIME, 0, 1);
       this.bump *= Math.exp(-dt / BUMP_TIME);
-      this.range.eyeY = this.feet + this.bump - CROUCH_DROP * this.duck;
+      this.range.eyeY = this.feet + this.bump - CROUCH_DROP * this.duck * this.duck * (3 - 2 * this.duck); // eases in and out
       this.range.airborne = this.airborne;
     }
 

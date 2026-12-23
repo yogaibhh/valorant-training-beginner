@@ -68,6 +68,29 @@
   // A gun, or one of its moving parts: "slide", "mag" or "pump". "frame" is
   // everything that stays put. x runs along the barrel, y up, z to the right.
   const CLIP = [0, 2.2, -4.4, 2, 0, 2, -2.8, -9.4, -7.4, -9]; // slides out of a pistol grip
+  // Small things that make a plain block look machined: a raised panel with
+  // screws on big flat sides, and a row of grooves along narrow rails.
+  function finish(b, tone, width, outline) {
+    const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const long = x1 - x0, tall = y1 - y0, upright = outline.length === 4 && outline.every(([x, y]) => (x === x0 || x === x1) && (y === y0 || y === y1));
+    const side = (s, at, thick) => (s < 0 ? [-at - thick, -at] : [at, at + thick]);
+    if (!upright || tone === 4) return;
+    if (long > 0.15 && tall > 0.045) {
+      const px0 = x0 + long * 0.1, px1 = x1 - long * 0.34, py0 = y0 + tall * 0.24, py1 = y1 - tall * 0.24;
+      for (const s of [-1, 1]) {
+        const c = Math.min(0.012, tall * 0.2);
+        b.paint(...TONE[tone === 2 ? 1 : 0]).prism([[px0, py0], [px1 - c, py0], [px1, py0 + c], [px1, py1], [px0 + c, py1], [px0, py1 - c]], ...side(s, width / 2, 0.0012));
+        b.paint(...TONE[tone === 1 ? 2 : 1]);
+        for (const x of [px1 + long * 0.08, x1 - long * 0.08]) b.box(x - 0.004, (y0 + y1) / 2 - 0.004, side(s, width / 2, 0.002)[0], x + 0.004, (y0 + y1) / 2 + 0.004, side(s, width / 2, 0.002)[1]);
+      }
+    } else if (tone === 0 && long > 0.12 && tall < 0.03) {
+      b.paint("#10161c", "metal");
+      const n = Math.floor(long / 0.022);
+      for (let i = 1; i < n; i++) b.box(x0 + (i * long) / n - 0.004, y1 - 0.001, -width * 0.42, x0 + (i * long) / n + 0.004, y1 + 0.0016, width * 0.42);
+    }
+  }
+
   function gun(id, piece = "all") {
     const shape = AT.guns.SHAPES[id];
     const moving = [...(shape.slide || []), ...(shape.mag || []), ...(shape.pump || [])];
@@ -79,6 +102,7 @@
       const outline = [];
       for (let i = 0; i < p.length; i += 2) outline.push([p[i] / 100, p[i + 1] / 100]);
       b.paint(...TONE[tone]).bevelled(outline, width / 100, 0.006);
+      finish(b, tone, width / 100, outline);
     }
     return b.data;
   }

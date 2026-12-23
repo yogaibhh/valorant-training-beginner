@@ -115,7 +115,7 @@
           <ul id="moves" class="drills"></ul>
         </div>
         <div>
-          <div class="row-head"><h2>Aim</h2><button id="routine" class="quiet">All, 4 minutes</button></div>
+          <div class="row-head"><h2>Aim</h2><button id="routine" class="quiet">All, 5 minutes</button></div>
           <ul id="drills" class="drills"></ul>
         </div>
       </div>
@@ -140,7 +140,7 @@
 
     <section id="tab-brain" class="tab" hidden>
       <h1>Game sense</h1>
-      <p class="lead">No aiming here. You practise what happens before the duel: what to buy, where to stand, when to use abilities and when to back off.</p>
+      <p class="lead">No aiming here. You practise what happens before the duel: what to buy, what you hear, where to stand, when to use abilities and when to back off.</p>
       <ul id="brain" class="drills wide"></ul>
     </section>
 
@@ -169,6 +169,11 @@
         <label>Sound volume <input id="volume" type="range" min="0" max="100" step="5"></label>
         <b id="volume-text"></b>
         <button id="volume-test" class="quiet">Test sound</button>
+      </div>
+      <div class="graphics">
+        <h2 id="graphics-label">Graphics</h2>
+        <div id="graphics" class="picks" role="group" aria-labelledby="graphics-label"></div>
+        <p class="muted">If a frame takes too long, the picture gets slightly less sharp by itself to stay smooth.</p>
       </div>
       <div class="setup">
         <label>Sensitivity <input id="sens" type="number" min="0.01" max="5" step="0.001" inputmode="decimal"></label>
@@ -253,6 +258,9 @@
 <script src="src/game/scene/light.js"></script>
 <script src="src/game/scene/ability-scene.js"></script>
 <script src="src/game/scene/shaders.js"></script>
+<script src="src/game/scene/finish-shaders.js"></script>
+<script src="src/game/scene/finish.js"></script>
+<script src="src/game/governor.js"></script>
 <script src="src/game/scene/overlay.js"></script>
 <script src="src/game/scene/effects.js"></script>
 <script src="src/game/scene/viewmodel.js"></script>
@@ -263,6 +271,7 @@
 <script src="src/features/training/counter-strafe.js"></script>
 <script src="src/features/training/cover-run.js"></script>
 <script src="src/features/training/flash.js"></script>
+<script src="src/features/training/listen.js"></script>
 <script src="src/features/sensitivity-finder/finder.js"></script>
 <script src="src/features/positioning/solver.js"></script>
 <script src="src/features/positioning/maps.js"></script>
@@ -285,6 +294,7 @@
 <script src="src/features/maps/spike.js"></script>
 <script src="src/features/recap/reasons.js"></script>
 <script src="src/features/recap/black-box.js"></script>
+<script src="src/features/maps/preaim.js"></script>
 <script src="src/features/maps/map-bot.js"></script>
 <script src="src/features/maps/site-drill.js"></script>
 <script src="src/features/deathmatch/rival.js"></script>

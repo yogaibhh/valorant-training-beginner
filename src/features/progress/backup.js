@@ -30,7 +30,7 @@
   const guns = (sidearm) => oneOf(() => AT.recoil.WEAPONS.filter((w) => sidearm === undefined || (w.category === "Sidearm") === sidearm).map((w) => w.id));
   const pair = (v) => (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? v : undefined);
   const clean = shape({
-    sens: number(0.01, 5), scoped: number(0.1, 5), dpi: orNull(number(100, 32000)), raw: orNull(flag), volume: number(0, 1),
+    sens: number(0.01, 5), scoped: number(0.1, 5), dpi: orNull(number(100, 32000)), raw: orNull(flag), volume: number(0, 1), graphics: oneOf(() => ["best", "balanced", "fast"]),
     mainGun: guns(), duelLevel: level, siteLevel: table(level), kit: oneOf(() => AT.kits.KITS.map((k) => k.id)), map: oneOf(() => Object.keys(AT.mapData)),
     deathmatch: shape({ bots: oneOf(() => AT.deathmatch.CROWDS), length: oneOf(() => Object.keys(AT.deathmatch.LENGTHS)), level, primary: guns(false), sidearm: guns(true) }),
     history: table(list(shape({ "at!": time, "value!": any }), 50)),

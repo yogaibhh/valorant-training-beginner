@@ -33,18 +33,20 @@
   const fragment = `#version 300 es
     precision highp float; precision highp sampler2DShadow;
     in vec3 vWorld, vLocal, vNormal, vColour; in vec4 vShade; flat in int vMaterial;
-    uniform sampler2DShadow uShadow; uniform vec3 uSunDir, uOutline, uTint, uSunlight, uGroundLight, uSkyLight, uHaze; uniform float uLit, uFade, uFlash;
+    uniform sampler2DShadow uShadow; uniform vec3 uSunDir, uOutline, uTint, uSunlight, uGroundLight, uSkyLight, uHaze; uniform float uLit, uFade, uFlash, uRim, uTexel, uOpen;
     out vec4 colour;
     ${NOISE}
     float shade() {
       vec3 p = vShade.xyz * 0.5 + 0.5;
       if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
-      float s = 0.0;
-      for (int i = 0; i < 4; i++) s += texture(uShadow, vec3(p.xy + (vec2(i & 1, i >> 1) - 0.5) / 2048.0 * 1.6, p.z - 0.0009));
-      return s * 0.25;
+      float s = 0.0; // nine soft taps, the middle ones count most
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
+        s += texture(uShadow, vec3(p.xy + vec2(x, y) * uTexel * 1.35, p.z - 0.0009)) * float((2 - abs(x)) * (2 - abs(y)));
+      return s / 16.0;
     }
+    // Everything here is linear light. The finishing pass turns it into screen colours.
     void main() {
-      if (uOutline.x > 0.0) { colour = vec4(pow(vec3(1.0, 0.16, 0.2), vec3(1.0 / 2.2)), uFade); return; }
+      if (uOutline.x > 0.0) { colour = vec4(1.0, 0.16, 0.2, uFade); return; }
       vec3 n = normalize(vNormal), base = vColour, view = normalize(-vWorld);
       float gloss = 0.0;
       if (vMaterial == 1 || vMaterial == 7) {
@@ -56,14 +58,16 @@
         float edge = length(vLocal.xz);
         if (vMaterial == 1) base *= 1.0 - 0.35 * smoothstep(21.0, 24.0, edge) * step(edge, 24.2);
       } else if (vMaterial == 2) {
-        base *= 0.93 + 0.14 * fbm(vec2(vLocal.x + vLocal.z, vLocal.y) * 0.9);
+        vec2 wall = vec2(vLocal.x + vLocal.z, vLocal.y);
+        base *= 0.93 + 0.14 * fbm(wall * 0.9);
+        base *= 1.0 + 0.055 * (smoothstep(0.46, 0.54, fbm(wall * vec2(0.55, 1.5) + 11.0)) - 0.5); // broad brush strokes
         base *= 1.0 - 0.18 * (1.0 - smoothstep(-1.6, 0.2, vLocal.y));
       } else if (vMaterial == 3) {
         float board = abs(fract(vLocal.y * 4.0) - 0.5);
         base *= 0.86 + 0.22 * noise(vec2((vLocal.x + vLocal.z) * 3.0, vLocal.y * 40.0));
         base *= mix(0.6, 1.0, smoothstep(0.0, 0.05, 0.5 - board));
       } else if (vMaterial == 4) gloss = 0.55;
-      else if (vMaterial == 5) { colour = vec4(pow(mix(base, uTint, uFlash), vec3(1.0 / 2.2)), uFade); return; }
+      else if (vMaterial == 5) { colour = vec4(mix(base, uTint, uFlash) * 1.35, uFade); return; }
       else if (vMaterial == 6) {
         base *= 0.92 + 0.12 * noise(vLocal.xy * 9.0);
         gloss = 0.12;
@@ -76,7 +80,7 @@
       }
       if (vMaterial == 9) { // smoke: soft swirls, no hard light
         float puff = fbm(vLocal.xy * 3.0 + vLocal.z * 2.0) + 0.5 * fbm(vLocal.zy * 6.0);
-        colour = vec4(pow(base * (0.55 + 0.6 * puff) * (0.85 + 0.25 * vLocal.y), vec3(1.0 / 2.2)), uFade);
+        colour = vec4(base * (0.55 + 0.6 * puff) * (0.85 + 0.25 * vLocal.y), uFade);
         return;
       }
       if (vMaterial == 10) { // flames: a rising noise cut out of a card, uTint is (time, seed)
@@ -84,18 +88,24 @@
         float n1 = fbm(vec2(vLocal.x * 4.0 + uTint.y * 9.0, h * 2.2 - uTint.x * 2.4));
         float body = n1 * 1.5 + 0.8 - across * across * 1.9 - across * h * 0.5 - h * 1.25 - 0.5 * smoothstep(0.18, 0.0, h) * (0.4 + across);
         if (body < 0.4) discard;
-        colour = vec4(mix(vec3(0.95, 0.28, 0.06), vec3(1.0, 0.86, 0.42), smoothstep(0.5, 1.0, body)), uFade * smoothstep(0.4, 0.55, body));
+        colour = vec4(mix(vec3(1.0, 0.16, 0.02), vec3(1.7, 1.15, 0.38), smoothstep(0.5, 1.0, body)), uFade * smoothstep(0.4, 0.55, body));
         return;
       }
       base = mix(base, uTint, uFlash);
-      float sun = max(dot(n, uSunDir), 0.0) * mix(1.0, shade(), uLit);
+      float sun = max(dot(n, uSunDir), 0.0) * mix(1.0, shade(), uLit) * uOpen;
       vec3 ambient = mix(uGroundLight, uSkyLight, n.y * 0.5 + 0.5);
       vec3 light = ambient * 0.82 + uSunlight * sun;
       vec3 result = base * light;
       result += gloss * pow(max(dot(n, normalize(uSunDir + view)), 0.0), 34.0) * vec3(1.0, 0.94, 0.85) * (0.35 + sun);
+      // Smooth things mirror the sky, more so at a flat angle. Bodies and guns get a rim of light.
+      float slant = 1.0 - max(dot(n, view), 0.0);
+      vec3 seen = reflect(-view, n);
+      vec3 mirror = mix(uGroundLight * 0.7, uSkyLight * 1.15, smoothstep(-0.25, 0.55, seen.y));
+      result += mirror * gloss * (0.12 + 0.75 * slant * slant * slant);
+      result += (uSkyLight * 0.5 + uSunlight * 0.25 * uOpen) * uRim * slant * slant * (0.35 + 0.65 * max(n.y, 0.0)) * 0.4;
       float far = length(vWorld);
       result = mix(result, uHaze, 0.75 * smoothstep(20.0, 95.0, far));
-      colour = vec4(pow(min(result, vec3(1.0)), vec3(1.0 / 2.2)), uFade);
+      colour = vec4(result, uFade);
     }`;
 
   const shadowVertex = `#version 300 es
@@ -135,7 +145,7 @@
         sky = mix(sky, slope, 1.0 - smoothstep(cone - 0.003, cone, d.y));
       }
       sky = mix(sky, uRidge, 1.0 - smoothstep(ridge - 0.003, ridge, d.y));
-      colour = vec4(min(sky, vec3(1.0)), 1.0);
+      colour = vec4(pow(max(sky, vec3(0.0)), vec3(2.2)), 1.0);
     }`;
 
   AT.shaders = { vertex, fragment, shadowVertex, shadowFragment, skyVertex, skyFragment };

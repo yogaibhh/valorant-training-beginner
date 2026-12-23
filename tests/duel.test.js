@@ -59,7 +59,7 @@ test("levels move up, down and stay inside 1 to 10", () => {
 
 test("warm-up plan rotates the varied drill and picks one focus", () => {
   assert.equal(warmup.variedDrill({}), "peek");
-  assert.equal(warmup.variedDrill({ peek: [{ at: 9 }], hold: [{ at: 5 }], track: [{ at: 7 }], info: [{ at: 8 }], counter: [{ at: 6 }], flash: [{ at: 6 }], cover: [{ at: 6 }], jump: [{ at: 6 }] }), "hold");
+  assert.equal(warmup.variedDrill({ peek: [{ at: 9 }], hold: [{ at: 5 }], track: [{ at: 7 }], info: [{ at: 8 }], counter: [{ at: 6 }], flash: [{ at: 6 }], cover: [{ at: 6 }], jump: [{ at: 6 }], preaim: [{ at: 6 }], listen: [{ at: 6 }] }), "hold");
   assert.equal(warmup.plan({}, "phantom").length, 8);
   const day = (n) => warmup.mapRounds(new Date(2026, 0, n, 12));
   assert.notEqual(day(1)[0], day(2)[0]);

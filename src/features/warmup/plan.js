@@ -2,7 +2,7 @@
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { mean } = AT.math;
-  const VARIED = ["peek", "counter", "flash", "hold", "track", "info", "cover", "jump"];
+  const VARIED = ["peek", "counter", "flash", "hold", "track", "info", "cover", "jump", "preaim", "listen"];
 
   // The varied slot goes to whichever drill was left alone the longest.
   function variedDrill(history, ids = VARIED) {

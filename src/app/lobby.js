@@ -62,6 +62,13 @@
     window.addEventListener("resize", refresh);
     $("no-3d").hidden = Boolean(AT.stage.renderer);
     requestAnimationFrame(loop);
+    if (AT.stage.renderer) idle(prepare);
+  }
+
+  // Uses quiet moments in the menu to get every gun ready.
+  const idle = (work) => (window.requestIdleCallback ? requestIdleCallback(work, { timeout: 2000 }) : setTimeout(work, 200));
+  function prepare() {
+    if (AT.stage.job || AT.stage.renderer.warm()) idle(prepare);
   }
 
   AT.lobby = { open, setView, refresh, connect, get tab() { return tab; } };

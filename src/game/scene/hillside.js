@@ -3,7 +3,7 @@
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { rng, between } = AT.math;
-  const { chance } = AT.town;
+  const { chance, pipe, vines, mural } = AT.town;
   const G = AT.world.FLOOR;
   const STONE = "#6f7170", DARK = "#4c4f50", PALE = "#b3aa9a", GOLD = "#d2a24c", LAMP = "#ffca72", THATCH = "#3b322d", MOSS = "#6d7f4b";
   const TONES = { ochre: "#c4552f", blue: "#2f7a78" };
@@ -47,7 +47,13 @@
     b.paint(look.band).box(-1, G + 0.5, -0.045, 1, G + 0.58, 0).box(-1, 1.02, -0.035, 1, 1.12, 0);
     b.paint("#33383b").box(-1, -0.025, -0.035, 1, 0.025, 0); // head height, a guide for the crosshair
     b.paint(PALE).box(-1, top - 0.3, -0.12, 1, top - 0.12, 0.1).box(-1, top - 0.12, -0.2, 1, top, 0.1);
-    if (plain) return;
+    b.paint(look.band).box(-1, top - 0.42, -0.07, 1, top - 0.3, 0);
+    if (chance(x + 5, z + 2, 7)) pipe(b, "#5b4a3c", 0.93, top);
+    if (chance(x + 2, z + 9, 6)) vines(b, top, x, z, ["#5f7a45", "#4c6a3c", "#7c8a4c"]);
+    if (plain) {
+      if (chance(x + 7, z + 1, 6)) mural(b, ["#d8c39a", look.door, GOLD], x, z);
+      return;
+    }
     if (chance(x, z, 2)) {
       b.paint("#5a3d27", "wood").box(-0.56, 1.34, -0.08, 0.56, 2.7, 0);
       b.paint(chance(x + 1, z + 5, 3) ? "#463a35" : LAMP, chance(x + 1, z + 5, 3) ? "wood" : "glow").box(-0.44, 1.46, -0.09, 0.44, 2.58, 0);

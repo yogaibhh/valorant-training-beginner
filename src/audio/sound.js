@@ -6,7 +6,7 @@
   const KILL_NOTES = [392, 466.16, 523.25, 587.33, 698.46];
 
   // Quieter with distance, but never silent on the map.
-  const near = ({ pan = 0, far = 0 } = {}, gain = 1) => ({ pan, gain: gain * Math.max(0.18, 1 / (1 + far / 9)) });
+  const near = ({ pan = 0, bearing, far = 0 } = {}, gain = 1) => ({ pan, bearing, gain: gain * Math.max(0.18, 1 / (1 + far / 9)) });
 
   const SOUNDS = {
     shot: (s, id, place) => guns.fire(s, id, place),
@@ -47,9 +47,9 @@
         s.tone(to, { at, seconds: 0.5, gain: 0.18, type: "triangle", from: note * [1.189, 1.498, 2][i] }));
     },
 
-    // Boots on stone.
-    step: (s, { pan = 0, far = false } = {}) => {
-      const to = s.spot({ pan, gain: far ? 1.5 : 0.8, wet: far ? 0.4 : 0.08 });
+    // Boots on stone. far: metres to someone else's feet, louder as they get close.
+    step: (s, { pan = 0, bearing, far = 0 } = {}) => {
+      const to = s.spot({ pan, bearing, gain: far ? 2.6 / (1 + far / 10) : 0.8, wet: far ? 0.1 + far / 60 : 0.08 });
       const vary = 0.85 + Math.random() * 0.3;
       s.tone(to, { seconds: 0.05, gain: 0.5, from: 135 * vary, end: 60 });
       s.noise(to, { seconds: 0.04, gain: 0.4, from: 1500 * vary, end: 300 });
@@ -62,13 +62,13 @@
       s.noise(to, { seconds: 0.07, gain: 0.4, from: 900, end: 200 });
     },
 
-    flashThrow: (s, { pan = 0, far = 0, seconds = 0.9 } = {}) => {
-      const to = s.spot({ ...near({ pan, far }, 0.9), wet: 0.3 });
+    flashThrow: (s, { pan = 0, bearing, far = 0, seconds = 0.9 } = {}) => {
+      const to = s.spot({ ...near({ pan, bearing, far }, 0.9), wet: 0.3 });
       s.noise(to, { seconds: 0.2, gain: 0.4, type: "bandpass", from: 700, end: 2400, q: 1.5, attack: 0.06 });
       s.tone(to, { at: 0.08, seconds: 0.08, gain: 0.16, attack: seconds - 0.16, from: 420, end: 1900 });
     },
-    flashPop: (s, { pan = 0, far = 0, blind = false } = {}) => {
-      const to = s.spot({ ...near({ pan, far }, 0.75), wet: 0.7 });
+    flashPop: (s, { pan = 0, bearing, far = 0, blind = false } = {}) => {
+      const to = s.spot({ ...near({ pan, bearing, far }, 0.75), wet: 0.7 });
       s.noise(to, { seconds: 0.13, gain: 0.8, type: "highpass", from: 2200 });
       s.tone(to, { seconds: 0.2, gain: 0.7, from: 420, end: 70, drive: true });
       if (blind) s.tone(s.spot({ gain: 0.2 }), { at: 0.05, seconds: 1.5, gain: 0.3, from: 3150 });

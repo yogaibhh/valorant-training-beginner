@@ -6,6 +6,7 @@
 
   const canvas = $("view");
   const renderer = AT.createRenderer(canvas, $("overlay"));
+  if (renderer) renderer.setQuality(AT.store.data.graphics);
   const hud = AT.createHud();
   const heard = AT.createSoundscape();
   let job = null; // { sets, index, onEnd, range, drill, clock, countdown, paused }
@@ -278,21 +279,21 @@
     if (!job) return;
     if (flash && now > flash.until) flash = null;
     const gun = gunInHand();
-    drawView(gun);
+    drawView(gun, now);
     hud.show(job, gun);
     requestAnimationFrame(frame);
   }
 
   // Your own view, or while you are down the last seconds as your killer saw them.
-  function drawView(gun) {
+  function drawView(gun, now) {
     const film = job.drill && job.drill.replay;
     AT.recapView.showRecap(film || null);
-    if (!film || !film.playing(job.clock)) return renderer.draw(job.range, flash && flash.kind, gun);
+    if (!film || !film.playing(job.clock)) return renderer.draw(job.range, flash && flash.kind, gun, now);
     if (film.seek(job.clock) && !job.paused) {
       AT.sound.shot(film.gun.id, { far: true });
       renderer.shot(film.range, film.gun, false);
     }
-    renderer.draw(film.range, null, film.gun);
+    renderer.draw(film.range, null, film.gun, now);
   }
 
   function step(dt) {

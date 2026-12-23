@@ -203,5 +203,5 @@
 
   AT.Range = Range;
   AT.yardLevel = yardLevel;
-  AT.world = { FLOOR, HEAD_R, headY, headRadius, makeBot };
+  AT.world = { FLOOR, STAND, HEAD_R, headY, headRadius, makeBot };
 })(globalThis);

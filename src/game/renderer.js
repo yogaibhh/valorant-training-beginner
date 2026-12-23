@@ -7,10 +7,16 @@
   const { rigOf } = AT.rig;
   const HALF_FOV = Math.tan(51.5 * RAD);
   const GUN_FOV = Math.tan(34 * RAD);
-  const SHADOW_SIZE = 2048;
+  const WORLD = [0.05, 160], GUN = [0.02, 4]; // near and far, in metres
+  // samples: smooth outlines. scale: pixels drawn, at most.
+  const QUALITY = {
+    best: { samples: 4, shadow: 3072, contact: 0.85, glow: 0.3, scale: 1 },
+    balanced: { samples: 4, shadow: 2048, contact: 0, glow: 0.3, scale: 0.88 },
+    fast: { samples: 2, shadow: 1024, contact: 0, glow: 0, scale: 0.77 },
+  };
 
   function createRenderer(canvas, overlayCanvas) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
     if (!gl) return null;
     const overlay = AT.createOverlay(overlayCanvas);
     const effects = new AT.Effects();
@@ -40,8 +46,11 @@
     const scene = program(S.vertex, S.fragment);
     const caster = program(S.shadowVertex, S.shadowFragment);
     const sky = program(S.skyVertex, S.skyFragment);
+    const finish = AT.createFinish(gl, program), governor = new AT.Governor();
+    let quality = QUALITY.best;
     const empty = gl.createVertexArray();
 
+    const fresh = []; // shapes the graphics chip has not seen yet
     function upload(data) {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
@@ -51,7 +60,9 @@
         gl.enableVertexAttribArray(i);
         gl.vertexAttribPointer(i, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
       });
-      return { vao, count: data.length / STRIDE };
+      const model = { vao, count: data.length / STRIDE };
+      fresh.push(model);
+      return model;
     }
     const M = AT.models, B = AT.botModels, A = AT.handModels;
     const mesh = {
@@ -66,18 +77,49 @@
     const mapMesh = (level) => (maps[level.data.id] = maps[level.data.id] || upload(M.town(level)));
     const gunMesh = (id, piece) => (guns[id + piece] = guns[id + piece] || upload(M.gun(id, piece)));
 
-    const shadowMap = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, shadowMap);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    let shadowMap = null;
     const shadowTarget = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowMap, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    function makeShadowMap(size) {
+      if (shadowMap) gl.deleteTexture(shadowMap);
+      shadowMap = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, shadowMap);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowMap, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    function setQuality(name) {
+      quality = QUALITY[name] || QUALITY.best;
+      governor.limit(quality.scale);
+      makeShadowMap(quality.shadow);
+    }
+    setQuality("best");
+
+    // How long the graphics chip needs for a picture, where the browser tells.
+    const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), asked = [];
+    let timing = null, cost = null;
+    function startTimer() {
+      if (!timer || asked.length > 4) return;
+      timing = gl.createQuery();
+      gl.beginQuery(timer.TIME_ELAPSED_EXT, timing);
+    }
+    function stopTimer() {
+      if (timing) {
+        gl.endQuery(timer.TIME_ELAPSED_EXT);
+        asked.push(timing);
+        timing = null;
+      }
+      cost = null;
+      if (!asked.length || !gl.getQueryParameter(asked[0], gl.QUERY_RESULT_AVAILABLE)) return;
+      const q = asked.shift();
+      if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) cost = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+      gl.deleteQuery(q);
+    }
     const sunView = new Float32Array(16);
     sunView[15] = 1;
     let light = null, sunX, sunY;
@@ -93,7 +135,7 @@
     function aimSun({ eyeX, eyeZ, level }) {
       const reach = level ? 40 : 26;
       [[sunX, 1 / reach], [sunY, 1 / reach], [light.sun.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
-      const texel = (2 * reach) / SHADOW_SIZE;
+      const texel = (2 * reach) / quality.shadow;
       [sunX, sunY].forEach((axis, r) => {
         const along = axis[0] * eyeX + axis[2] * eyeZ;
         sunView[12 + r] = (along - Math.round(along / texel) * texel) / reach;
@@ -152,7 +194,10 @@
     const putBot = (b) => unseen(b) || putAll(rigOf(b).pieces);
 
     function solids(range, dt) {
+      gl.enable(gl.CULL_FACE); // the far sides of houses never show
+      gl.cullFace(gl.BACK);
       put(range.level ? mapMesh(range.level) : mesh.yard, at(-range.eyeX, 0, -range.eyeZ));
+      gl.disable(gl.CULL_FACE);
       for (const w of range.walls) {
         const tall = w.top - FLOOR;
         if (w.board) put(mesh.board, at(w.x, FLOOR + tall / 2, w.z + 0.06, w.half * 2, tall, 0.1));
@@ -163,6 +208,7 @@
           for (const s of [-1, 1]) put(mesh.trim, at(w.x + s * (w.half - 0.015), FLOOR + tall / 2, w.z + 0.03, 0.03, tall, 0.075));
         }
       }
+      if (dt === null) gl.uniform1f(scene.u.uRim, 1);
       for (const b of range.bots) {
         if (b.crate) {
           const { r, o } = facing(b.x, b.z);
@@ -173,22 +219,25 @@
         if (dt === null) putBot(b);
         else putAll(rigOf(b).update(range, dt).settle(b.x, headY(b), b.z));
       }
+      if (dt === null) gl.uniform1f(scene.u.uRim, 0);
     }
 
     function shadows(range, dt) {
       shader = caster;
       gl.useProgram(caster.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
-      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.viewport(0, 0, quality.shadow, quality.shadow);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(caster.u.uSun, false, sunView);
       solids(range, dt);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
     function begin(range, dt, span) {
-      W = canvas.width;
-      H = canvas.height;
+      W = Math.max(1, Math.round(canvas.width * governor.scale));
+      H = Math.max(1, Math.round(canvas.height * governor.scale));
+      startTimer();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
@@ -198,20 +247,35 @@
       setLight(range.level);
       aimSun(range);
       shadows(range, dt);
-      gl.viewport(0, 0, W, H);
+      finish.begin(W, H, quality.samples);
+      gl.bindTexture(gl.TEXTURE_2D, shadowMap);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       shader = scene;
       gl.useProgram(scene.p);
       gl.uniform1i(scene.u.uShadow, 0);
+      gl.uniform1f(scene.u.uTexel, 1 / quality.shadow);
+      gl.uniform1f(scene.u.uOpen, 1);
+      gl.uniform1f(scene.u.uRim, 0);
       gl.uniform3fv(scene.u.uSunDir, light.sun);
       for (const name of AT.light.SCENE) gl.uniform3fv(scene.u[name], light[name]);
       gl.uniformMatrix4fv(scene.u.uSun, false, sunView);
-      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, 0.05, 160, range.eyeY));
+      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, ...WORLD, range.eyeY));
       gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
       gl.uniform1f(scene.u.uLit, 1);
       tint([1, 1, 1], 0);
       fade(1);
+      introduce();
       solids(range, null);
+    }
+
+    // The first time a shape is drawn costs a moment. Doing that out of sight,
+    // a few at a time, keeps it from happening in the middle of a fight.
+    function introduce() {
+      for (const model of fresh.splice(0, 5)) for (const blend of [false, true]) {
+        if (blend) gl.enable(gl.BLEND);
+        put(model, at(0, -900, 0, 0.001));
+        gl.disable(gl.BLEND);
+      }
     }
 
     function outlines(range) {
@@ -227,17 +291,17 @@
     }
 
     // The spot to reach: glowing edges on the ground, and a beam that
-    // shows through walls until you are nearly there.
-    function marker({ x, z }) {
+    // shows through walls until you are nearly there. high: keep it out of your aim.
+    function marker({ x, z, y = 0, high = false }) {
       const size = 0.55, line = 0.05;
       tint([0.37, 0.89, 0.78], 1);
       for (const s of [-1, 1]) {
-        put(mesh.glow, at(x + s * size, FLOOR + 0.01, z, line, 0.02, size * 2 + line));
-        put(mesh.glow, at(x, FLOOR + 0.01, z + s * size, size * 2 + line, 0.02, line));
+        put(mesh.glow, at(x + s * size, FLOOR + y + 0.01, z, line, 0.02, size * 2 + line));
+        put(mesh.glow, at(x, FLOOR + y + 0.01, z + s * size, size * 2 + line, 0.02, line));
       }
       if (Math.hypot(x, z) > 1.3) {
         gl.disable(gl.DEPTH_TEST);
-        put(mesh.glow, at(x, 0.9, z, 0.05, 5, 0.05));
+        put(mesh.glow, high ? at(x, y + 1.9, z, 0.035, 2, 0.035) : at(x, y + 0.9, z, 0.05, 5, 0.05));
         gl.enable(gl.DEPTH_TEST);
       }
       tint([1, 1, 1], 0);
@@ -310,12 +374,18 @@
     }
 
     // Your arms and gun, in front of the camera with their own field of view.
-    function heldGun(gun) {
+    let open = 1;
+    function heldGun(range, gun, dt) {
+      // In the shade of a house your hands are in the shade too.
+      const sunny = !range.level || range.level.ray({ x: range.eyeX, y: range.eyeY - FLOOR, z: range.eyeZ }, { x: light.sun[0] * 40, y: light.sun[1] * 40, z: light.sun[2] * 40 }) >= 1;
+      open += ((sunny ? 1 : 0.12) - open) * (1 - Math.exp(-dt / 0.11));
+      gl.uniform1f(scene.u.uOpen, open);
       const camera = frame(axes.right, axes.up, axes.ahead, [0, 0, 0]);
       const show = (what, m) => put(what, multiply(camera, m)), whole = ({ x, y, z, at: o }) => frame(x, y, z, o);
       const p = hands.pose();
-      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(GUN_FOV, 0.02, 4));
+      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(GUN_FOV, ...GUN));
       gl.uniform1f(scene.u.uLit, 0);
+      gl.uniform1f(scene.u.uRim, 1);
       gl.depthRange(0, 0.05);
       for (const piece of ["frame", "slide", "pump", "mag"]) show(gunMesh(gun.id, piece), whole(piece === "frame" ? p.gun : p[piece]));
       for (const hand of [p.right, p.left]) show(mesh[hand.mesh], whole(hand));
@@ -362,16 +432,23 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    function clock() {
-      const t = performance.now();
-      const dt = Math.min(0.05, (t - last) / 1000);
+    // Turns the light into a finished picture on the screen.
+    function present(span, gunLens) {
+      finish.end({ contact: quality.contact, glow: quality.glow, shade: light.shade }, [span, ...WORLD], gunLens);
+      stopTimer();
+    }
+
+    // t is when this frame is due, which is steadier than when we got round to it.
+    function clock(t) {
+      const dt = Math.max(0, Math.min(0.05, (t - last) / 1000));
+      if (t > last) governor.add(t - last, cost);
       last = t;
       return [t / 1000, dt];
     }
 
     // One frame of a drill. gun: { id, reloading, scoped, quiet } or null.
-    function draw(range, flash, gun) {
-      const [now, dt] = clock();
+    function draw(range, flash, gun, at = performance.now()) {
+      const [now, dt] = clock(at);
       zoom += (range.zoom - zoom) * (1 - Math.exp(-dt / 0.03));
       const span = HALF_FOV / zoom;
       effects.update(range, dt, now);
@@ -381,9 +458,10 @@
       details(range);
       if (gun) {
         hands.update(range, gun, dt);
-        if (range.zoom < 2.4) heldGun(gun);
+        if (range.zoom < 2.4) heldGun(range, gun, dt);
       }
       backdrop(span, now);
+      present(span, [GUN_FOV, ...GUN]);
       overlay.draw(range, flash);
     }
 
@@ -418,14 +496,24 @@
       const mid = [(b.x0 + b.x1) / 200, (b.y0 + b.y1) / 200];
       const spot = [0, 1, 2].map((i) => right[i] * 0.47 + up[i] * (0.06 + 0.012 * Math.sin(time * 0.9)) + ahead[i] * 1.15 - barrel[i] * mid[0] * scale - up[i] * mid[1] * scale);
       gl.uniform1f(scene.u.uLit, 0);
+      gl.uniform1f(scene.u.uRim, 1);
       gl.depthRange(0, 0.05);
       put(gunMesh(id, "all"), frame(barrel.map((v) => v * scale), up.map((v) => v * scale), side.map((v) => v * scale), spot));
       gl.depthRange(0, 1);
       backdrop(0.95, time);
+      present(0.95, [0.95, ...WORLD]);
       overlayCanvas.getContext("2d").clearRect(0, 0, W, H);
     }
 
-    return { draw, shot, lobby, resize };
+    // Builds every gun ahead of time, a bit at a time, so switching never stutters.
+    const jobs = AT.recoil ? AT.recoil.WEAPONS.flatMap(({ id }) => ["frame", "slide", "pump", "mag", "all"].map((piece) => () => gunMesh(id, piece))) : [];
+    function warm() {
+      const job = jobs.pop();
+      if (job) job();
+      return jobs.length > 0;
+    }
+
+    return { draw, shot, lobby, resize, setQuality, warm, get scale() { return governor.scale; }, get cost() { return cost; } };
   }
 
   AT.createRenderer = createRenderer;

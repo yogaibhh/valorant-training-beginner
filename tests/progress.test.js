@@ -2,8 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 globalThis.AT = {};
 for (const f of ["core/math", "core/store", "core/sensitivity", "game/level", "game/nav", "game/range", "features/training/drills", "features/training/walker", "features/training/movement", "features/training/counter-strafe",
-  "features/training/cover-run", "features/training/flash", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
-  "features/duel/fight-drill", "features/duel/duel", "features/maps/dermaga.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box",
+  "features/training/cover-run", "features/training/flash", "features/training/listen", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
+  "features/duel/fight-drill", "features/duel/duel", "features/maps/dermaga.data", "features/maps/preaim", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box",
   "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch", "features/progress/progress", "features/progress/backup", "features/warmup/plan"]) require(`../src/${f}.js`);
 const { progress, backup, warmup, store, recap, drills } = globalThis.AT;
 const NOW = new Date(2026, 11, 24, 15).getTime();

@@ -9,8 +9,9 @@
 
   function drillSet(id, onResult) {
     const d = CATALOG[id];
+    const mute = d.needsSound && store.data.volume === 0 ? " Your sound is off. Turn it up in Settings first." : "";
     return {
-      title: d.name, text: d.about, sens: store.data.sens, silent: id === "track" || d.silent,
+      title: d.name, text: d.about + mute, prepare: d.onMap ? (range) => AT.site.overlook(range, AT.mapPick.current().id) : undefined, sens: store.data.sens, silent: id === "track" || d.silent,
       create: (range) => d.create(range, AT.math.rng(seed())),
       onDone: (drill) => {
         const summary = drill.summary();
@@ -21,6 +22,11 @@
       },
     };
   }
+
+  // Where a crosshair was far off, drawn on the plan.
+  const surprises = (s) => (s.worst && s.worst.length ? h("div", null, h("h3", null, "Where you were furthest off"),
+    h("p", null, "A cross is you, a red dot is the bot you were not ready for."),
+    h("div", { class: "death-map" }, AT.mapPlan.deathPlan(AT.level(s.map), s.worst, "Where you were furthest off"))) : null);
 
   function drillBlock({ id, summary: s, value, before }) {
     const d = CATALOG[id];
@@ -35,7 +41,7 @@
       h("h2", null, d.name + (record ? ", new best" : "")),
       h("div", { class: "big" }, value === null ? "-" : d.format(value)),
       h("p", null, drills.advice(id, s)),
-      facts.length ? h("div", { class: "stats" }, ...facts) : null);
+      facts.length ? h("div", { class: "stats" }, ...facts) : null, surprises(s));
   }
 
   function duelSet(gun, onResult) {

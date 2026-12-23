@@ -38,13 +38,35 @@
 
     const curve = new Float32Array(1024).map((_, i) => Math.tanh((i / 512 - 1) * 2.6));
 
-    // A place for one sound: left or right, how loud, how much echo.
-    function spot({ pan = 0, gain = 1, wet = 0 } = {}) {
-      const node = context.createGain();
-      node.gain.value = gain;
+    // Where a sound comes from, in degrees clockwise from where you look. The browser's
+    // head model does left, right, front and behind. Behind you it also gets duller.
+    function direction(bearing) {
+      const a = (bearing * Math.PI) / 180, behind = Math.max(0, -Math.cos(a));
+      const dull = context.createBiquadFilter();
+      dull.type = "lowpass";
+      dull.Q.value = 0.5;
+      dull.frequency.value = 16000 * 0.14 ** behind;
+      const head = context.createPanner();
+      Object.assign(head, { panningModel: "HRTF", distanceModel: "linear", rolloffFactor: 0 });
+      head.positionX.value = Math.sin(a);
+      head.positionZ.value = -Math.cos(a);
+      dull.connect(head);
+      return [dull, head];
+    }
+
+    function leftRight(pan) {
       const side = context.createStereoPanner();
       side.pan.value = Math.max(-1, Math.min(1, pan));
-      node.connect(side).connect(mix);
+      return [side, side];
+    }
+
+    // A place for one sound: a bearing or just left and right, how loud, how much echo.
+    function spot({ pan = 0, bearing, gain = 1, wet = 0 } = {}) {
+      const node = context.createGain();
+      node.gain.value = gain;
+      const [into, side] = bearing === undefined ? leftRight(pan) : direction(bearing);
+      node.connect(into);
+      side.connect(mix);
       if (wet) {
         const send = context.createGain();
         send.gain.value = wet;

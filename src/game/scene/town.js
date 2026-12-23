@@ -86,7 +86,45 @@
   // The same wall always gets the same answer.
   const chance = (x, z, n) => ((Math.abs(Math.round(x * 13 + z * 29)) * 7919) >>> 3) % n === 0;
 
+  // Things people leave on their walls. All of it hangs above head height or lies
+  // flat against the wall, so nothing looks like cover that is not.
+  // Drawn in the wall's own frame: two metres wide, the street at local -z.
+  const pipe = (b, colour, x, top) => {
+    b.paint(colour, "metal").box(x - 0.045, G + 0.02, -0.1, x + 0.045, top - 0.25, -0.02);
+    for (let y = G + 0.7; y < top - 0.6; y += 1.35) b.box(x - 0.075, y, -0.115, x + 0.075, y + 0.07, -0.01);
+  };
+  const cooler = (b, y) => { // the fan box of an air conditioner
+    b.paint("#d9d6cc", "metal").box(-0.42, y, -0.34, 0.42, y + 0.56, -0.02);
+    b.paint("#59646b").box(-0.34, y + 0.08, -0.35, 0.12, y + 0.48, -0.33);
+    b.paint("#aeb4b4", "metal");
+    for (let i = 0; i < 5; i++) b.box(-0.33, y + 0.11 + i * 0.08, -0.36, 0.11, y + 0.135 + i * 0.08, -0.34);
+    b.box(-0.36, y - 0.07, -0.3, -0.3, y, -0.02).box(0.3, y - 0.07, -0.3, 0.36, y, -0.02);
+  };
+  // Hangs from the roof edge in five strands, thick at the top and thin below.
+  const vines = (b, top, x, z, green) => {
+    for (let strand = 0; strand < 5; strand++) {
+      const cx = -0.8 + strand * 0.4, leaves = 7 + ((strand * 3 + (chance(x, z, 2) ? 2 : 0)) % 6);
+      b.paint(green[1]).box(cx - 0.012, top - 0.3 - leaves * 0.13, -0.05, cx + 0.012, top - 0.3, -0.03);
+      for (let i = 0; i < leaves; i++) {
+        const w = 0.15 - 0.007 * i, u = cx + (i % 2 ? 0.075 : -0.075), y = top - 0.32 - i * 0.13;
+        b.paint(green[(i + strand) % green.length]).prism([[u - w, y], [u, y - w * 0.9], [u + w, y], [u, y + w * 0.6]], -0.1 - 0.03 * (i % 3), -0.04);
+      }
+    }
+  };
+  // A painted sign of plain shapes, made for these maps.
+  const mural = (b, colours, x, z) => {
+    const [ground, a, c] = colours, y0 = 0.95, y1 = 2.75;
+    b.paint(ground).box(-0.8, y0, -0.032, 0.8, y1, 0);
+    if (chance(x, z, 2)) {
+      b.paint(a).prism([[-0.8, y0], [0.8, y0], [-0.8, y1]], -0.038, -0.03);
+      b.paint(c).prism([[0.05, 1.95], [0.4, 2.3], [0.05, 2.65], [-0.3, 2.3]], -0.044, -0.03);
+    } else {
+      b.paint(a).box(-0.8, y0 + 0.35, -0.038, 0.8, y0 + 0.75, -0.03).box(-0.8, y0 + 1.05, -0.038, 0.8, y0 + 1.2, -0.03);
+      b.paint(c).prism([[-0.35, y0 + 0.2], [0.35, y0 + 0.2], [0, y1 - 0.25]], -0.044, -0.03);
+    }
+  };
+
   AT.looks = {};
-  AT.town = { chance };
+  AT.town = { chance, pipe, cooler, vines, mural };
   AT.models.town = town;
 })(globalThis);

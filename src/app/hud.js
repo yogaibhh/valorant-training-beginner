@@ -36,7 +36,7 @@
     const n = d.kills !== undefined ? d.kills : d.heads;
     const spray = d.log && d.mags;
     const left = spray ? { label: "On target", value: `${d.bullets ? Math.round((d.hits / d.bullets) * 100) : 0}%` }
-      : n !== undefined ? { label: d.answer ? "Correct" : "Kills", value: n } : null;
+      : n !== undefined ? { label: d.tally || (d.answer ? "Correct" : "Kills"), value: n } : null;
     return { mid, left, right: set };
   }
 

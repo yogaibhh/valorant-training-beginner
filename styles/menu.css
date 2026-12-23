@@ -103,6 +103,8 @@ dd { font: 600 17px/1.4 var(--display); text-align: right; }
 /* Settings */
 .volume { display: grid; grid-template-columns: 360px 56px auto; gap: 20px; align-items: end; justify-content: start; margin-bottom: 28px; }
 .volume b { font: 600 24px/28px var(--display); font-variant-numeric: tabular-nums; }
+.graphics { margin: 28px 0; }
+.graphics .picks { margin-bottom: 0; }
 .setup { display: grid; grid-template-columns: 170px 170px 190px auto 1fr; gap: 24px 20px; align-items: end; }
 .setup > button { justify-self: start; }
 .setup .fact { grid-row: 2; }

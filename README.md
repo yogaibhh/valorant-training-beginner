@@ -31,7 +31,7 @@ The spike takes 4 seconds to plant and 45 seconds to go off. A defuse takes 7 se
 
 ### Roles and abilities
 
-![Smoke and fire on the way into A](docs/abilities.jpg)
+![Smoke and fire below the terrace on Lereng](docs/abilities.jpg)
 
 | Role | Q | E |
 |---|---|---|
@@ -96,7 +96,7 @@ It teaches five habits: spend it all in the pistol round, bring an SMG after win
 
 ![Progress tab with example data](docs/progress.jpg)
 
-The **Progress** tab shows headshots, kills per death, reaction time and shots while moving for each day you played, over the last 30 days, and compares this week with the week before.
+The **Progress** tab shows headshots, kills per death, reaction time, shots while moving, crosshair placement and hearing for each day you played, over the last 30 days, and compares this week with the week before.
 
 It also names your weak spot of the week, from how you shoot and why you went down in duels, map rounds and deathmatch. Up to two weak spots get their own drill in the daily warm-up, which stays 10 minutes long. It needs about 40 shots from the last 7 days before it says anything.
 
@@ -151,13 +151,23 @@ Moving works on the map, in the movement drills and in duels. Pure aim and recoi
 | **Play** | A 10 minute warm-up that ends with two rounds on the map, daily missions, and 12 duels against a bot that shoots back |
 | **Deathmatch** | Up to 13 bots, every gun and every ability |
 | **Map** | Attack, defend, retake or explore Dermaga and Lereng in one of four roles |
-| **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, holding an angle, tracking |
+| **Drills** | Counter-strafe, strafe and shoot, cover to cover, wall peek, info peek, jump peek, dodge the flash, micro corrections, flicks, pre-aim on the map, holding an angle, tracking |
 | **Guns** | Recoil for 20 guns, and spray transfer across three bots |
-| **Game sense** | Buying for a whole half, positioning on floor plans, when to use abilities, round decisions |
+| **Game sense** | Buying for a whole half, finding enemies by their footsteps, positioning on floor plans, when to use abilities, round decisions |
 | **Progress** | Charts per day, your weak spot of the week, and backups |
-| **Settings** | Volume, sensitivity, DPI, and a blind test that finds a sensitivity for you |
+| **Settings** | Volume, graphics, sensitivity, DPI, and a blind test that finds a sensitivity for you |
 
 The map rounds are attack or defend on alternate days, then always a retake, so you defuse every day. After the warm-up you get one focus for the day, based on the mistakes you just made.
+
+**Pre-aim** walks you along a route to a site. The moment a bot comes into view, it measures how far your crosshair was from its head. Afterwards the plan shows where you were furthest off.
+
+**Listen for footsteps** needs headphones. Someone you cannot see runs at you, and you turn towards the sound and click.
+
+## Graphics
+
+**Settings > Graphics** has three levels: Best look, Balanced and Fastest. If frames start to come late, the picture gets slightly less sharp by itself to stay smooth, and sharpens again when there is room.
+
+On a Radeon 780M at 1920 x 1200, Best look runs at 60 frames per second with 13 bots. The very first match after an update can stutter once or twice while the browser prepares the effects.
 
 ## How close is it to Valorant
 
@@ -172,6 +182,7 @@ The map rounds are attack or defend on alternate days, then always a retake, so 
 - When the recoil switches sides, except on the Vandal, Phantom and Spectre.
 - Jump height, crouch height and crouch speed.
 - What a set of abilities costs in the buy phase drill (300 or 600, real agents differ), and how often rounds are won.
+- How sounds change with direction and distance.
 - Ability sizes and times, and how bots move, hold and defuse.
 
 **Made for this project**
@@ -190,7 +201,7 @@ src/
   core/            maths, storage, mouse input
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
-    scene/         3D models, shaders, effects, hands and body movement
+    scene/         3D models, shaders, light and glow, effects, hands and body movement
   features/        one folder per feature: duel, recoil, training, maps, deathmatch, recap, economy, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests

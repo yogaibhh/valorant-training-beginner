@@ -6,10 +6,11 @@
   const { h, fact, page } = AT.dom;
   const $ = (id) => document.getElementById(id);
   const { program } = AT;
-  const ROUTINE = ["micro", "flick", "hold", "track"];
+  const ROUTINE = ["micro", "flick", "preaim", "hold", "track"];
   const MOVES = ["counter", "strafe", "cover", "peek", "info", "jump", "flash"];
   const BRAIN = [
     { id: "buy", name: "Buy phase", about: "One half with four teammates. Read the credits, then decide each round: buy, save or something in between.", start: () => AT.buyPage.start() },
+    { id: "listen", name: CATALOG.listen.name, about: CATALOG.listen.about, format: CATALOG.listen.format, start: () => startDrills(["listen"]) },
     { id: "position", name: "Positioning", about: "Click where you would stand on a floor plan. Enemy sightlines are worked out from its walls.", start: () => startPosition() },
     { id: "skill", name: "Agent abilities", about: "When to use what on Sage, Brimstone, Killjoy, Phoenix and Sova.", start: () => startQuiz(["skill"], "skill") },
     { id: "ronde", name: "Round decisions", about: "Trades, economy, spike, sound and when to rotate.", start: () => startQuiz(["ronde"], "ronde") },
@@ -36,6 +37,7 @@
     $("transfer-best").textContent = moved.length ? `Best: ${Math.max(...moved)} of ${AT.transfer.ROUNDS * 3} kills.` : "";
     $("volume").value = store.data.volume * 100;
     $("volume-text").textContent = `${Math.round(store.data.volume * 100)}%`;
+    renderGraphics();
     $("cm").textContent = cmText(store.data.sens);
     $("raw").textContent = rawText();
     const runs = store.data.finderRuns.slice(-4).map((r) => r.recommended.toFixed(3));
@@ -46,7 +48,7 @@
         return drillRow(id, d.name, d.about, d.better, d.format, () => startDrills([id]));
       }));
     }
-    $("brain").replaceChildren(...BRAIN.map((b) => drillRow(b.id, b.name, b.about, 1, (v) => `${v} / 100`, b.start)));
+    $("brain").replaceChildren(...BRAIN.map((b) => drillRow(b.id, b.name, b.about, 1, b.format || ((v) => `${v} / 100`), b.start)));
     AT.recoilPage.renderShop();
     renderDuel();
     AT.mapPage.render();
@@ -219,6 +221,22 @@
     const gun = store.data.mainGun;
     [150, 450, 750].forEach((ms) => setTimeout(() => AT.sound.shot(gun), ms));
     setTimeout(() => { AT.sound.hit("head"); AT.sound.kill(1, "head"); }, 780);
+  }
+
+  const GRAPHICS = {
+    best: ["Best look", "Contact shadows, soft light and glow"],
+    balanced: ["Balanced", "Glow, without contact shadows"],
+    fast: ["Fastest", "Fewer pixels, for a hot or older laptop"],
+  };
+  function renderGraphics() {
+    const mine = store.data.graphics;
+    $("graphics").replaceChildren(...Object.entries(GRAPHICS).map(([id, [name, about]]) => h("button", { class: "pick", "aria-pressed": String(id === mine), onclick: () => {
+      store.save({ graphics: id });
+      if (stage.renderer) stage.renderer.setQuality(id);
+      renderGraphics();
+      AT.lobby.refresh();
+      $("graphics").querySelector("[aria-pressed=true]").focus();
+    } }, h("b", null, name), h("span", null, about))));
   }
 
   function measureDpi() {

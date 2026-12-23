@@ -26,6 +26,10 @@
       format: (v) => `${Math.round(v)} ms`, of: (r) => (r.length ? median(r.map((x) => x.value)) : null) },
     { id: "moving", name: "Shots while moving", about: "Lower is better, 10% is a good goal", start: "Play a duel or a deathmatch",
       better: -1, format: percent, of: (r) => share(sum(r, "moving"), sum(r, "shots"), 10) },
+    { id: "placement", name: "Crosshair placement", about: "How far off it is when a bot appears, from Pre-aim. Lower is better", start: "Play Pre-aim",
+      better: -1, drill: "preaim", format: (v) => `${v.toFixed(1)}°`, of: (r) => (r.length ? median(r.map((x) => x.value)) : null) },
+    { id: "ears", name: "Footsteps found", about: "Out of 12, from Listen for footsteps", start: "Play Listen for footsteps",
+      better: 1, drill: "listen", format: (v) => String(Math.round(v)), of: (r) => (r.length ? median(r.map((x) => x.value)) : null) },
   ];
 
   const midnight = (at) => new Date(at).setHours(0, 0, 0, 0);
@@ -58,11 +62,11 @@
   const HABITS = [
     { id: "stopping", name: "Stop before you shoot", reasons: ["moving"], drills: ["counter"], fix: "Let go of the keys, then click.",
       shots: { good: 0.1, bad: 0.4, of: (r) => share(sum(r, "moving"), sum(r, "shots"), 40), text: (v) => `${percent(v)} of your shots went off while you were moving` } },
-    { id: "placement", name: "Keep the crosshair where heads appear", reasons: ["off", "slow"], drills: ["hold"], fix: "Aim at head height, where they will step out.",
+    { id: "placement", name: "Keep the crosshair where heads appear", reasons: ["off", "slow"], drills: ["preaim", "hold"], fix: "Aim at head height, where they will step out.",
       shots: { good: 0.3, bad: 0.08, of: (r) => share(sum(r, "heads"), sum(r, "landed"), 20), text: (v) => `Only ${percent(v)} of your hits were headshots` } },
     { id: "accuracy", name: "Make the first bullets count", reasons: ["missed"], drills: ["track"], fix: "Slow down, then fire 1 to 3 bullets.",
       shots: { good: 0.35, bad: 0.12, of: (r) => share(sum(r, "landed"), sum(r, "shots"), 40), text: (v) => `Only ${percent(v)} of your shots landed` } },
-    { id: "cover", name: "Face one enemy at a time", reasons: ["crossfire", "behind"], drills: ["peek", "info"], fix: "Lean out less, and check the side before you walk past it." },
+    { id: "cover", name: "Face one enemy at a time", reasons: ["crossfire", "behind"], drills: ["peek", "info", "listen"], fix: "Lean out less, and check the side before you walk past it." },
     { id: "reload", name: "Reload behind cover", reasons: ["reload"], drills: ["cover"], fix: "Step behind cover first, then reload." },
     { id: "flash", name: "Look away from flashes", reasons: ["blind"], drills: ["flash"], fix: "Turn away as soon as you see one in the air." },
   ];

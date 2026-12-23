@@ -57,8 +57,8 @@
   }
 
   // Where you went down, and the line the shot came along.
-  function deathPlan(level, deaths) {
-    const plan = createPlan(level, { labels: true, title: "Where you were shot" });
+  function deathPlan(level, deaths, title = "Where you were shot") {
+    const plan = createPlan(level, { labels: true, title });
     for (const d of deaths.filter((o) => o.from)) {
       const [x, y, fx, fy] = [plan.X(d.x), plan.Y(d.z), plan.X(d.from.x), plan.Y(d.from.z)];
       plan.svg.append(svg("path", { d: `M${fx} ${fy}L${x} ${y}`, class: "map-shot" }), svg("circle", { cx: fx, cy: fy, r: 0.9, class: "map-enemy" }),

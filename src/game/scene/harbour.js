@@ -3,7 +3,7 @@
 (function (root) {
   const AT = (root.AT = root.AT || {});
   const { rng, between } = AT.math;
-  const { chance } = AT.town;
+  const { chance, pipe, cooler, vines, mural } = AT.town;
   const G = AT.world.FLOOR;
   const CONTAINER = { ochre: "#c98f2e", blue: "#2f6c96", white: "#d5d1c4" };
   // Each part of town has its own walls, so you know where you are at a glance.
@@ -22,7 +22,13 @@
     b.paint("#877c6b", "panel").box(-1, G, -0.05, 1, G + 0.45, 0);
     b.paint("#5d6a70").box(-1, -0.025, -0.035, 1, 0.025, 0); // head height, a guide for the crosshair
     b.paint("#f1e8d6").box(-1, top - 0.22, -0.16, 1, top, 0.1);
-    if (plain) return;
+    b.paint("#d9c9a8").box(-1, top - 0.34, -0.09, 1, top - 0.22, 0);
+    if (chance(x + 5, z + 2, 5)) pipe(b, "#8d8577", 0.93, top);
+    if (chance(x + 2, z + 9, 9)) vines(b, top, x, z, ["#4b8a4f", "#3d7a49", "#6a9a55"]);
+    if (plain) {
+      if (chance(x + 7, z + 1, 6)) mural(b, ["#efe6d2", look.shutter, look.cloth], x, z);
+      return;
+    }
     if (chance(x, z, 2)) {
       b.paint("#f1e8d6").box(-0.48, 1.32, -0.07, 0.48, 2.72, 0);
       b.paint("#33454f", "metal").box(-0.38, 1.42, -0.08, 0.38, 2.62, 0);
@@ -33,7 +39,7 @@
       b.paint(look.shutter, "wood").box(-0.56, G, -0.065, 0.56, G + 2.28, 0);
       b.paint("#d7b267", "metal").box(0.36, G + 1, -0.09, 0.44, G + 1.12, 0);
       for (let k = -2; k <= 2; k++) b.paint(k % 2 ? "#efe6d2" : look.cloth).limb([k * 0.36, 1.42, 0], [k * 0.36, 1.08, -0.85], 0.36, 0.035);
-    }
+    } else if (chance(x + 4, z + 6, 3)) cooler(b, 1.7);
   }
 
   function roof(b, s, i) {
