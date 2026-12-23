@@ -1,0 +1,111 @@
+// What you see over the game: score, clock, health, ammo, kill feed.
+(function (root) {
+  const AT = (root.AT = root.AT || {});
+  const { h, svg } = AT.dom;
+  const $ = (id) => document.getElementById(id);
+  const HEALTH = 100; // the rest of a duel's 150 points is shield
+  const FEED_TIME = 4000;
+
+  const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, "0")}`;
+  function put(id, text) {
+    const e = $(id);
+    if (e.textContent !== String(text)) e.textContent = text;
+  }
+
+  // Splits "Ronde 2 dari 8" into a label and a short "2/8".
+  function rounds(text) {
+    const m = /^(\D+?) (\d+) dari (\d+)/.exec(text || "");
+    return m ? { label: m[1], value: `${m[2]}/${m[3]}` } : null;
+  }
+
+  // Middle: time or round. Left: your score. Right: the bot, or which drill.
+  function score(job) {
+    const d = job.drill;
+    const set = job.sets && job.sets.length > 1 ? { label: "Latihan", value: `${job.index + 1}/${job.sets.length}` } : null;
+    if (!d) return { mid: { label: "", value: "" }, right: set };
+    if (d.wins !== undefined) {
+      return { mid: rounds(d.progress), left: { label: "Kamu", value: d.wins }, right: { label: "Bot", value: d.losses } };
+    }
+    const mid = d.remaining !== null && d.remaining !== undefined ? { label: "", value: clock(d.remaining) } : rounds(d.progress);
+    const n = d.kills !== undefined ? d.kills : d.heads;
+    const spray = d.log && d.mags;
+    const left = spray ? { label: "Kena", value: `${d.bullets ? Math.round((d.hits / d.bullets) * 100) : 0}%` }
+      : n !== undefined ? { label: d.answer ? "Benar" : "Kill", value: n } : null;
+    return { mid, left, right: set };
+  }
+
+  function side(name, data) {
+    $(`hud-${name}`).hidden = !data;
+    if (!data) return;
+    put(`hud-${name}-label`, data.label);
+    put(`hud-${name}-value`, data.value);
+  }
+
+  // A skull drawn from a few shapes, with a burst for headshots.
+  function badge(kind, streak) {
+    const spikes = Array.from({ length: Math.min(streak, 5) }, (_, i) => {
+      const turn = (i - (Math.min(streak, 5) - 1) / 2) * 34;
+      return svg("path", { d: "M50 2 56 17 44 17Z", transform: `rotate(${turn} 50 50)`, class: "spike-mark" });
+    });
+    return svg("svg", { viewBox: "0 0 100 100", class: `badge ${kind}` },
+      svg("circle", { cx: 50, cy: 50, r: 29, class: "ring" }), ...spikes,
+      svg("path", { d: "M50 33c-10 0-16 7-16 15 0 5 2 8 5 10v7h22v-7c3-2 5-5 5-10 0-8-6-15-16-15Z", class: "skull" }),
+      svg("path", { d: "M40 47h7v7h-7ZM53 47h7v7h-7ZM46 60h2v5h-2ZM52 60h2v5h-2Z", class: "holes" }));
+  }
+
+  function createHud() {
+    let gunShown = null;
+
+    function kill(kind, gunId, streak) {
+      const row = h("li", null, h("b", null, "Kamu"), AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
+      $("feed").prepend(row);
+      while ($("feed").children.length > 4) $("feed").lastChild.remove();
+      setTimeout(() => row.remove(), FEED_TIME);
+      $("kill-badge").replaceChildren(badge(kind, streak));
+    }
+
+    function clear() {
+      $("feed").replaceChildren();
+      $("kill-badge").replaceChildren();
+    }
+
+    function show(job, gun) {
+      const s = score(job);
+      $("hud-top").hidden = Boolean(job.slide);
+      put("hud-mid-label", s.mid ? s.mid.label : "");
+      put("hud-mid-value", s.mid ? s.mid.value : "");
+      side("left", s.left);
+      side("right", s.right);
+
+      const d = job.drill;
+      const fight = Boolean(d && d.hp !== undefined);
+      $("hud-health").hidden = !fight;
+      if (fight) {
+        const hp = Math.max(0, Math.min(HEALTH, d.hp));
+        put("hp", hp);
+        put("shield", Math.max(0, d.hp - HEALTH));
+        $("hp-bar").style.transform = `scaleX(${hp / HEALTH})`;
+        $("hud-health").classList.toggle("low", hp <= 40);
+      }
+
+      const holds = Boolean(d && d.gun);
+      $("hud-gun").hidden = !holds;
+      if (holds) {
+        if (gunShown !== gun.id) {
+          gunShown = gun.id;
+          $("hud-gun-icon").replaceChildren(AT.guns.icon(gun.id));
+          put("hud-gun-name", d.weapon.name);
+        }
+        put("ammo", gun.reloading ? "Reload" : d.gun.ammo);
+        put("mag", d.weapon.mag);
+        $("hud-gun").classList.toggle("reloading", gun.reloading);
+        $("hud-gun").classList.toggle("low", d.gun.ammo <= d.weapon.mag * 0.25);
+      }
+      put("hint", d && d.hint && d.hint.until > job.clock ? d.hint.text : "");
+    }
+
+    return { show, kill, clear };
+  }
+
+  AT.createHud = createHud;
+})(globalThis);

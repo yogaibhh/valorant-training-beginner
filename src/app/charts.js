@@ -1,0 +1,87 @@
+// SVG charts: score per sensitivity, and progress sparklines.
+(function (root) {
+  const AT = (root.AT = root.AT || {});
+  const NS = "http://www.w3.org/2000/svg";
+
+  function el(name, attributes, text) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attributes) e.setAttribute(k, attributes[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  const id = (v, digits) => v.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+  function niceStep(rough) {
+    const base = 10 ** Math.floor(Math.log10(Math.max(rough, 0.01)));
+    return base * [1, 2, 5, 10].find((m) => m * base >= rough * 0.999);
+  }
+
+  function scoreChart(host, result) {
+    const W = 640, H = 270, L = 44, R = 16, T = 26, B = 44;
+    const pts = result.points;
+    const lx = pts.map((p) => Math.log(p.sens));
+    const pad = 0.06;
+    const x = (s) => L + ((Math.log(s) - lx[0] + pad) / (lx[4] - lx[0] + 2 * pad)) * (W - L - R);
+    const samples = Array.from({ length: 41 }, (_, i) => Math.exp(lx[0] + ((lx[4] - lx[0]) * i) / 40));
+    const all = pts.map((p) => p.score).concat(samples.map(result.curve));
+    const step = niceStep((Math.max(...all) - Math.min(...all)) / 4);
+    const lo = Math.floor(Math.min(...all) / step - 0.3) * step;
+    const hi = Math.ceil(Math.max(...all) / step + 0.3) * step;
+    const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img",
+      "aria-label": "Skor rata-rata di tiap sensitivitas. Angka lengkap ada di tabel." });
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      svg.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }));
+      svg.append(el("text", { x: L - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, id(v, step >= 1 ? 0 : step >= 0.1 ? 1 : 2)));
+    }
+    pts.forEach((p) => svg.append(el("text", { x: x(p.sens), y: H - B + 20, class: "tick", "text-anchor": "middle" }, p.sens.toFixed(3))));
+    svg.append(el("text", { x: L, y: H - 6, class: "tick" }, "Sensitivity Valorant"));
+
+    const rx = x(result.recommended);
+    svg.append(el("line", { x1: rx, x2: rx, y1: T, y2: H - B, class: "reference" }));
+    const end = rx > W * 0.7;
+    svg.append(el("text", { x: rx + (end ? -6 : 6), y: T - 10, class: "label", "text-anchor": end ? "end" : "start" },
+      `Saran ${result.recommended.toFixed(3)}`));
+    svg.append(el("path", { class: "curve",
+      d: samples.map((s, i) => `${i ? "L" : "M"}${x(s).toFixed(1)} ${y(result.curve(s)).toFixed(1)}`).join("") }));
+
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    tip.hidden = true;
+    pts.forEach((p) => {
+      const mark = el("g", { tabindex: 0, class: "mark", "aria-label": `Sens ${p.sens.toFixed(3)}, skor ${id(p.score, 2)}` });
+      mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 20, fill: "transparent" }));
+      mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 5.5, class: "dot" }));
+      const show = () => {
+        const strong = document.createElement("strong");
+        strong.textContent = `${id(p.score, 2)} skor`;
+        tip.replaceChildren(strong, document.createTextNode(` di sens ${p.sens.toFixed(3)}, ${p.count} target`));
+        tip.hidden = false;
+        tip.style.left = `${(x(p.sens) / W) * 100}%`;
+        tip.style.top = `${(y(p.score) / H) * 100}%`;
+      };
+      mark.addEventListener("pointerenter", show);
+      mark.addEventListener("focus", show);
+      mark.addEventListener("pointerleave", () => (tip.hidden = true));
+      mark.addEventListener("blur", () => (tip.hidden = true));
+      svg.append(mark);
+    });
+    host.replaceChildren(svg, tip);
+  }
+
+  function sparkline(values) {
+    const W = 120, H = 28, P = 5;
+    const v = values.slice(-12);
+    const lo = Math.min(...v), hi = Math.max(...v);
+    const x = (i) => P + (v.length === 1 ? W - 2 * P : (i / (v.length - 1)) * (W - 2 * P));
+    const y = (n) => (hi === lo ? H / 2 : P + ((hi - n) / (hi - lo)) * (H - 2 * P));
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "spark", "aria-hidden": "true" });
+    svg.append(el("path", { d: v.map((n, i) => `${i ? "L" : "M"}${x(i)} ${y(n)}`).join("") }));
+    svg.append(el("circle", { cx: x(v.length - 1), cy: y(v[v.length - 1]), r: 4 }));
+    return svg;
+  }
+
+  AT.charts = { scoreChart, sparkline, number: id };
+})(globalThis);

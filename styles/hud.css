@@ -1,0 +1,66 @@
+/* Everything drawn over the game while you play. */
+#stage { position: fixed; inset: 0; font-family: var(--display); font-variant-numeric: tabular-nums; user-select: none; }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#stage > :not(#overlay, #notice) { pointer-events: none; }
+
+#hud-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 128px 116px 128px; align-items: stretch; height: 54px; }
+.hud-side { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 14px; background: #0f1923c7; }
+.hud-side b { font-size: 30px; font-stretch: 80%; }
+#hud-left { grid-column: 1; border-bottom: 3px solid var(--teal); }
+#hud-right { grid-column: 3; border-bottom: 3px solid var(--red); }
+.hud-mid { grid-column: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; text-shadow: 0 1px 5px #0f1923e6, 0 0 2px #0f1923; }
+.hud-mid b { font-size: 34px; font-stretch: 80%; }
+.hud-mid span { font-size: 14px; margin-top: 2px; }
+
+#feed { position: absolute; top: 84px; right: 20px; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; justify-items: end; }
+#feed li { display: flex; align-items: center; gap: 12px; padding: 5px 14px; font-size: 17px; color: #fff; background: linear-gradient(90deg, #1c6d62f2 0 38%, #a52b39f2 72%); animation: feed .2s ease-out; }
+#feed b { font-weight: 600; }
+#feed .gun-icon { width: 62px; height: 22px; }
+#feed i { width: 11px; height: 11px; border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #a52b39, 0 0 0 4px #fff; margin-inline: 2px; }
+@keyframes feed { from { opacity: 0; transform: translateX(24px); } }
+
+#hint { position: absolute; left: 0; right: 0; top: 71%; text-align: center; font-weight: 600; font-size: 24px; text-shadow: 0 1px 5px #0f1923, 0 0 2px #0f1923; }
+
+#kill-badge { position: absolute; left: 50%; bottom: 96px; width: 96px; margin-left: -48px; }
+.badge { display: block; width: 100%; overflow: visible; animation: badge 1.5s cubic-bezier(.2, .9, .2, 1) forwards; }
+.badge .ring { fill: #0f1923d9; stroke: var(--ink); stroke-width: 3; }
+.badge.head .ring { stroke: var(--red); }
+.badge .skull { fill: var(--ink); }
+.badge.head .skull { fill: var(--red); }
+.badge .holes { fill: var(--navy); }
+.badge .spike-mark { fill: var(--red); }
+@keyframes badge { 0% { opacity: 0; transform: scale(1.7); } 12% { opacity: 1; transform: scale(.94); } 20%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(8px); } }
+
+#hud-health { position: absolute; left: calc(50% - 360px); bottom: 24px; display: grid; grid-template-columns: auto auto; align-items: end; gap: 0 14px; text-shadow: 0 1px 5px #0f1923e6; }
+#hud-health > b { font-size: 60px; line-height: .9; font-stretch: 80%; font-weight: 600; min-width: 96px; }
+.shield { position: relative; width: 34px; height: 38px; display: grid; place-items: center; margin-bottom: 5px; }
+.shield svg { position: absolute; inset: 0; fill: #0f1923b3; stroke: var(--ink); stroke-width: 1.5; }
+.shield b { position: relative; font-size: 17px; }
+.bar { grid-column: 1 / -1; height: 5px; margin-top: 8px; background: #0f192399; }
+.bar i { display: block; height: 100%; background: var(--ink); transform-origin: 0 0; transition: transform .15s; }
+.low > b { color: #ff7a85; }
+.low .bar i { background: var(--red); }
+
+#hud-gun { position: absolute; right: 28px; bottom: 22px; display: grid; justify-items: end; padding: 10px 16px; background: #0f1923b8; border-right: 4px solid var(--ink); }
+.gun-line { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+#hud-gun-icon svg { display: block; width: 92px; height: 30px; }
+.ammo-line { display: flex; align-items: baseline; gap: 10px; }
+#ammo { font-size: 56px; line-height: 1; font-stretch: 80%; font-weight: 600; }
+#mag { font-size: 24px; color: var(--soft); }
+#hud-gun.low { border-color: var(--red); }
+#hud-gun.low #ammo { color: #ff7a85; }
+#hud-gun.reloading #ammo { font-size: 38px; line-height: 56px; color: var(--ink); animation: pulse .7s infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+
+#notice { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); width: min(620px, 92vw); display: grid; justify-items: center; gap: 4px; text-align: center; padding: 18px 28px 20px;
+  background: #0f1923e0; border-top: 4px solid var(--red); }
+#notice-title { font-size: 40px; line-height: 1; font-stretch: 75%; font-weight: 700; text-transform: uppercase; }
+#notice-count { font-size: 64px; line-height: 1; font-weight: 700; color: var(--red); }
+#notice-count:empty { display: none; }
+#notice-text { font: 16px/1.45 "Segoe UI", sans-serif; color: var(--ink); max-width: 52ch; text-wrap: balance; }
+#notice-actions { margin-top: 14px; display: flex; gap: 12px; }
+
+@media (max-height: 560px), (max-width: 760px) {
+  #hud-health { left: 20px; }
+  #kill-badge { width: 72px; margin-left: -36px; bottom: 130px; }
+}

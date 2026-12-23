@@ -1,0 +1,52 @@
+/* Colours, type and controls shared by every screen. */
+:root {
+  --navy: #0f1923; --panel: #1b2b38; --raised: #263a49; --line: #ece8e126;
+  --ink: #ece8e1; --soft: #a9b8c1; --red: #ff4655; --red-fill: #e63a4a; --teal: #5fe3c8;
+  --cut: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  --cut-small: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  --display: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
+  color-scheme: dark;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scrollbar-width: thin; scrollbar-color: #4a5c69 var(--navy); }
+body { margin: 0; background: var(--navy); color: var(--ink); }
+h1, h2, h3, .big { font-family: var(--display); font-stretch: 75%; font-weight: 700; margin: 0; }
+h1, h2, .big { text-transform: uppercase; }
+h1 { font-size: 76px; line-height: .92; }
+h2 { font-size: 26px; line-height: 1.1; }
+h3 { font-size: 20px; line-height: 1.2; font-stretch: 85%; font-weight: 600; }
+p { margin: 0; color: var(--soft); max-width: 62ch; text-wrap: pretty; }
+a { color: var(--ink); }
+.muted { margin-top: 8px; font-size: 14px; color: var(--soft); }
+
+button { font: 600 18px/1 var(--display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .02em; color: var(--ink);
+  border: 0; padding: 13px 20px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, transform .2s; }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.primary { background: var(--red-fill); color: #fff; font-weight: 700; clip-path: var(--cut-small); }
+.primary:hover { background: var(--ink); color: var(--navy); }
+/* Fill slides in from the left, like the menus in the game. */
+.quiet { background: linear-gradient(var(--red-fill), var(--red-fill)) no-repeat 0 0 / 0 100% #ece8e11c; transition: background-size .22s ease-out, transform .2s; clip-path: var(--cut-small); }
+.quiet:hover { background-size: 100% 100%; }
+/* A clipped button would also clip its outline, so focus goes inside. */
+.primary:focus-visible, .quiet:focus-visible, .gun:focus-visible, .option:focus-visible { outline-offset: -4px; }
+
+input, select { font: 600 20px/1.2 var(--display); color: var(--ink); background: var(--navy); border: 1px solid #ece8e14d; padding: 10px 12px; border-radius: 0; transition: border-color .2s; }
+input:hover, select:hover { border-color: var(--ink); }
+input { width: 100%; appearance: textfield; }
+input::-webkit-inner-spin-button { display: none; }
+input[type="range"] { appearance: auto; accent-color: var(--red); padding: 0; height: 28px; border: 0; background: none; }
+input::placeholder { font-weight: 400; font-size: 16px; color: var(--soft); }
+label, .fact span { font-size: 14px; color: var(--soft); }
+label { display: grid; gap: 6px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 9px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+th { color: var(--soft); font-size: 14px; }
+th:first-child, td:first-child { text-align: left; }
+summary { cursor: pointer; color: var(--soft); }
+summary:hover { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

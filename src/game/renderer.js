@@ -1,0 +1,360 @@
+// Draws the range in 3D with WebGL and Valorant's 103 degree horizontal view.
+(function (root) {
+  const AT = (root.AT = root.AT || {});
+  const { RAD } = AT.math;
+  const { STRIDE, multiply, frame, at, unit, cross } = AT.mesh;
+  const { FLOOR, headY } = AT.world;
+  const HALF_FOV = Math.tan(51.5 * RAD);
+  const GUN_FOV = Math.tan(34 * RAD);
+  const SUN = unit([-0.42, 0.78, -0.5]);
+  const SHADOW_SIZE = 2048;
+  const KICK = { Sidearm: 0.5, SMG: 0.35, Rifle: 0.5, Heavy: 0.45, Shotgun: 1.3, Sniper: 1.5 };
+
+  function createRenderer(canvas, overlayCanvas) {
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+    if (!gl) return null;
+    const overlay = AT.createOverlay(overlayCanvas);
+    const effects = new AT.Effects();
+    const hands = new AT.ViewModel();
+    const walks = new WeakMap();
+    let last = performance.now(), zoom = 1;
+
+    // Programs, meshes and the shadow map
+    function program(vs, fs) {
+      const p = gl.createProgram();
+      for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, source);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {};
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+        const { name } = gl.getActiveUniform(p, i);
+        u[name] = gl.getUniformLocation(p, name);
+      }
+      return { p, u };
+    }
+    const S = AT.shaders;
+    const scene = program(S.vertex, S.fragment);
+    const caster = program(S.shadowVertex, S.shadowFragment);
+    const sky = program(S.skyVertex, S.skyFragment);
+    const empty = gl.createVertexArray();
+
+    function upload(data) {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      [[3, 0], [3, 3], [3, 6], [3, 9], [1, 12]].forEach(([size, offset], i) => {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+      });
+      return { vao, count: data.length / STRIDE };
+    }
+    const M = AT.models;
+    const mesh = {
+      yard: upload(M.courtyard()), body: upload(M.botBody()), leg: upload(M.botLeg()), orb: upload(M.orb()), flare: upload(M.flare()), barrier: upload(M.barrier()),
+      crate: upload(M.cube("#a07a4c", "wood")), board: upload(M.cube("#e9e2d2", "plaster")), trim: upload(M.cube("#ece8e1")), glow: upload(M.cube("#ffffff", "glow")),
+      hole: upload(M.disc("#14181b")), hit: upload(M.disc("#fff2a8", "glow")),
+    };
+    const guns = {};
+    const gunMesh = (id, held) => (guns[id + held] = guns[id + held] || upload(M.gun(id, held)));
+
+    const shadowMap = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shadowMap);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const shadowTarget = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowMap, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const sunX = unit(cross([0, 1, 0], SUN)), sunY = cross(SUN, sunX);
+    const sunView = new Float32Array(16);
+    [[sunX, 1 / 26], [sunY, 1 / 26], [SUN.map((v) => -v), 1 / 70]].forEach(([axis, scale], r) => axis.forEach((v, c) => (sunView[c * 4 + r] = v * scale)));
+    sunView[15] = 1;
+
+    function resize() {
+      const ratio = window.devicePixelRatio || 1;
+      for (const c of [canvas, overlayCanvas]) {
+        c.width = Math.round(canvas.clientWidth * ratio) || 1;
+        c.height = Math.round(canvas.clientHeight * ratio) || 1;
+      }
+    }
+
+    // Camera
+    let axes, W, H;
+    function look(yaw, pitch) {
+      const sy = Math.sin(yaw * RAD), cy = Math.cos(yaw * RAD), sp = Math.sin(pitch * RAD), cp = Math.cos(pitch * RAD);
+      axes = { right: [cy, 0, -sy], up: [-sy * sp, cp, -cy * sp], ahead: [sy * cp, sp, cy * cp] };
+    }
+    function viewMatrix(span, near, far) {
+      const { right, up, ahead } = axes;
+      const sx = 1 / span, sy = (1 / span) * (W / H), a = (far + near) / (far - near), b = (-2 * far * near) / (far - near);
+      const m = new Float32Array(16);
+      for (let c = 0; c < 3; c++) m.set([right[c] * sx, up[c] * sy, ahead[c] * a, ahead[c]], c * 4);
+      m[14] = b;
+      return m;
+    }
+
+    // Drawing
+    let shader = scene;
+    function put(model, m) {
+      gl.uniformMatrix4fv(shader.u.uModel, false, m);
+      gl.bindVertexArray(model.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, model.count);
+    }
+    const tint = (colour, amount) => {
+      gl.uniform3fv(scene.u.uTint, colour);
+      gl.uniform1f(scene.u.uFlash, amount);
+    };
+    const fade = (v) => gl.uniform1f(scene.u.uFade, v);
+
+    // Right, up and towards-the-player axes of something standing at x, z.
+    function facing(x, z) {
+      const d = Math.hypot(x, z) || 1;
+      return { r: [z / d, 0, -x / d], o: [-x / d, 0, -z / d] };
+    }
+
+    function putBot(x, y, z, feet, step) {
+      const { r, o } = facing(x, z);
+      put(mesh.body, frame(r, [0, 1, 0], o, [x, y, z]));
+      const hip = y - 0.76, length = Math.max(0.2, hip - feet);
+      for (const side of [-1, 1]) {
+        const s = Math.sin(step.swing) * side * step.reach, c = Math.cos(s), n = Math.sin(s);
+        put(mesh.leg, frame(r, [o[0] * n * length, c * length, o[2] * n * length], [o[0] * c, -n, o[2] * c], [x + r[0] * 0.08 * side, hip, z + r[2] * 0.08 * side]));
+      }
+    }
+
+    function stride(bot, shift, dt) {
+      const w = walks.get(bot) || { x: bot.x + shift, swing: 0, reach: 0 };
+      const moved = Math.abs(bot.x + shift - w.x);
+      w.swing += moved * 4.4;
+      w.reach += (Math.min(1, moved / Math.max(dt, 0.001) / 2.5) * 0.6 - w.reach) * Math.min(1, dt * 14);
+      w.x = bot.x + shift;
+      walks.set(bot, w);
+      return w;
+    }
+
+    function solids(range, dt) {
+      put(mesh.yard, at(-range.eyeX, 0, 0));
+      for (const w of range.walls) {
+        const tall = w.top - FLOOR;
+        if (w.board) put(mesh.board, at(w.x, FLOOR + tall / 2, w.z + 0.06, w.half * 2, tall, 0.1));
+        else {
+          put(mesh.barrier, at(w.x, FLOOR, w.z, w.half * 2, tall, 1));
+          put(mesh.trim, at(w.x, w.top - 0.02, w.z + 0.03, w.half * 2, 0.04, 0.09));
+          put(mesh.trim, at(w.x, 0, w.z + 0.03, w.half * 2, 0.012, 0.075));
+          for (const s of [-1, 1]) put(mesh.trim, at(w.x + s * (w.half - 0.015), FLOOR + tall / 2, w.z + 0.03, 0.03, tall, 0.075));
+        }
+      }
+      for (const b of range.bots) {
+        if (b.crate) {
+          const { r, o } = facing(b.x, b.z);
+          const tall = b.feet - FLOOR;
+          put(mesh.crate, frame(r.map((v) => v * 0.9), [0, tall, 0], o.map((v) => v * 0.7), [b.x, FLOOR + tall / 2, b.z]));
+        }
+        putBot(b.x, headY(b), b.z, b.feet, dt === null ? walks.get(b) || { swing: 0, reach: 0 } : stride(b, range.eyeX, dt));
+      }
+    }
+
+    function shadows(range, dt) {
+      shader = caster;
+      gl.useProgram(caster.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(caster.u.uSun, false, sunView);
+      solids(range, dt);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    function begin(range, dt, span) {
+      W = canvas.width;
+      H = canvas.height;
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.CULL_FACE);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      shadows(range, dt);
+      gl.viewport(0, 0, W, H);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      shader = scene;
+      gl.useProgram(scene.p);
+      gl.uniform1i(scene.u.uShadow, 0);
+      gl.uniform3fv(scene.u.uSunDir, SUN);
+      gl.uniformMatrix4fv(scene.u.uSun, false, sunView);
+      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(span, 0.05, 160));
+      gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
+      gl.uniform1f(scene.u.uLit, 1);
+      tint([1, 1, 1], 0);
+      fade(1);
+      solids(range, null);
+    }
+
+    function outlines(range) {
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK); // facing frames are mirrored, so this keeps the far side
+      gl.uniform3f(scene.u.uOutline, Math.max(2, W / 760), 2 / W, 2 / H);
+      for (const b of range.bots) putBot(b.x, headY(b), b.z, b.feet, walks.get(b) || { swing: 0, reach: 0 });
+      gl.uniform3f(scene.u.uOutline, 0, 2 / W, 2 / H);
+      gl.disable(gl.CULL_FACE);
+    }
+
+    function details(range) {
+      const shift = range.eyeX;
+      for (const m of range.marks) {
+        const d = Math.hypot(m.x, m.y, m.z), o = [-m.x / d, -m.y / d, -m.z / d];
+        const r = unit([o[2], 0, -o[0]]), u = cross(o, r), size = (m.hit ? 0.022 : 0.032) * Math.max(1, d / 14);
+        put(m.hit ? mesh.hit : mesh.hole, frame(r.map((v) => v * size), u.map((v) => v * size), o, [m.x + o[0] * 0.03, m.y + o[1] * 0.03, m.z + o[2] * 0.03]));
+      }
+      for (const s of effects.sparks) {
+        tint(s.colour, 1);
+        put(mesh.glow, at(s.x - shift, s.y, s.z, s.size * (1 - s.age / s.life)));
+      }
+      for (const t of effects.tracers) {
+        const from = [t.from[0] - shift, t.from[1], t.from[2]], to = [t.to[0] - shift, t.to[1], t.to[2]];
+        const a = Math.min(1, t.age / 0.06), b = Math.min(1, a + 0.3);
+        const p = (k) => from.map((v, i) => v + (to[i] - v) * k);
+        const [p0, p1] = [p(a), p(b)], along = p1.map((v, i) => v - p0[i]);
+        if (Math.hypot(...along) < 0.05) continue;
+        const f = unit(along), r = unit(cross([0, 1, 0], f)), u = cross(f, r);
+        tint([1, 0.86, 0.55], 1);
+        put(mesh.glow, frame(r.map((v) => v * 0.012), u.map((v) => v * 0.012), along, p0.map((v, i) => v + along[i] / 2)));
+      }
+      gl.enable(gl.BLEND);
+      for (const f of effects.fallen) {
+        const k = f.age / 0.28;
+        tint([1, 0.35, 0.4], 0.55 + 0.45 * k);
+        fade(1 - k);
+        putBot(f.x - shift, f.y - 0.5 * k, f.z, Math.max(FLOOR, f.feet - 0.5 * k), { swing: 0, reach: 0 });
+      }
+      fade(1);
+      if (range.orb) {
+        const { x, y, z } = range.orb;
+        gl.depthMask(false); // or the halo would hide the core inside it
+        for (const [size, alpha, colour] of [[0.52, 0.3, [0.1, 0.25, 1]], [0.34, 0.55, [0.2, 0.55, 1]], [0.2, 1, [1, 1, 1]]]) {
+          tint(colour, 1);
+          fade(alpha);
+          put(mesh.orb, at(x, y, z, size));
+        }
+        gl.depthMask(true);
+        fade(1);
+      }
+      gl.disable(gl.BLEND);
+      tint([1, 1, 1], 0);
+    }
+
+    function heldGun(gun) {
+      const m = hands.matrix(gun, axes.right, axes.up, axes.ahead);
+      gl.uniformMatrix4fv(scene.u.uView, false, viewMatrix(GUN_FOV, 0.02, 4));
+      gl.uniform1f(scene.u.uLit, 0);
+      gl.depthRange(0, 0.05);
+      put(gunMesh(gun.id, true), m);
+      if (hands.flashAge < 0.045) {
+        const tip = AT.guns.muzzle(AT.guns.SHAPES[gun.id]);
+        const size = gun.quiet ? 0.022 : 0.06;
+        const c = Math.cos(hands.flashTurn), s = Math.sin(hands.flashTurn);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        for (const [k, alpha, colour] of [[1.5, 0.45, [1, 0.35, 0.06]], [1, 0.9, [1, 0.72, 0.3]], [0.5, 1, [1, 1, 0.85]]]) {
+          tint(colour, 1);
+          fade(alpha);
+          const r = size * k;
+          put(mesh.flare, multiply(m, frame([r, 0, 0], [0, c * r, s * r], [0, -s * r, c * r], [tip.x / 100 + 0.004, tip.y / 100, 0])));
+        }
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.disable(gl.BLEND);
+        fade(1);
+        tint([1, 1, 1], 0);
+      }
+      gl.depthRange(0, 1);
+    }
+
+    function backdrop(span, now) {
+      gl.useProgram(sky.p);
+      gl.uniform3fv(sky.u.uRight, axes.right);
+      gl.uniform3fv(sky.u.uUp, axes.up);
+      gl.uniform3fv(sky.u.uAhead, axes.ahead);
+      gl.uniform3fv(sky.u.uSunDir, SUN);
+      gl.uniform2f(sky.u.uSpan, span, (span * H) / W);
+      gl.uniform1f(sky.u.uTime, now);
+      gl.bindVertexArray(empty);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function clock() {
+      const t = performance.now();
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      return [t / 1000, dt];
+    }
+
+    // One frame of a drill. gun: { id, reloading, scoped, quiet } or null.
+    function draw(range, flash, gun) {
+      const [now, dt] = clock();
+      zoom += (range.zoom - zoom) * (1 - Math.exp(-dt / 0.03));
+      const span = HALF_FOV / zoom;
+      effects.update(range, dt, now);
+      look(range.viewYaw, range.viewPitch);
+      begin(range, dt, span);
+      outlines(range);
+      details(range);
+      if (gun) {
+        hands.update(range, gun, dt);
+        if (range.zoom < 2.4) heldGun(gun);
+      }
+      backdrop(span, now);
+      overlay.draw(range, flash);
+    }
+
+    // A shot left the gun: kick the hands, light the muzzle, draw the tracer.
+    function shot(range, gun, hit) {
+      const category = AT.recoil.find(gun.id).category;
+      hands.shot(KICK[category] || 0.4);
+      if (hit) effects.lastHit = performance.now() / 1000;
+      look(range.viewYaw, range.viewPitch);
+      const { right, up, ahead } = axes;
+      const from = [0, 1, 2].map((i) => right[i] * 0.16 - up[i] * 0.12 + ahead[i] * 1.1);
+      const mark = range.marks[range.marks.length - 1] || range.trace(0, 0).point;
+      const to = mark ? [mark.x, mark.y, mark.z] : ahead.map((v) => v * 23);
+      from[0] += range.eyeX;
+      to[0] += range.eyeX;
+      effects.tracer(from, to);
+    }
+
+    // Menu backdrop: the empty yard with your main gun turning in front.
+    const still = { bots: [], walls: [], marks: [], eyeX: 0 };
+    function lobby(id, time) {
+      look(8 + 5 * Math.sin(time * 0.09), 5);
+      begin(still, 0, 0.95);
+      const b = AT.guns.bounds(AT.guns.SHAPES[id]);
+      const turn = 0.32 * Math.sin(time * 0.45), c = Math.cos(turn), s = Math.sin(turn);
+      const { right, up, ahead } = axes;
+      const mixAxis = (a, k, d, q) => a.map((v, i) => v * k + d[i] * q);
+      const barrel = mixAxis(right, -c, ahead, s), side = mixAxis(ahead, -c, right, -s);
+      const scale = 0.86 / Math.max(0.42, (b.x1 - b.x0) / 100);
+      const mid = [(b.x0 + b.x1) / 200, (b.y0 + b.y1) / 200];
+      const spot = [0, 1, 2].map((i) => right[i] * 0.47 + up[i] * (0.06 + 0.012 * Math.sin(time * 0.9)) + ahead[i] * 1.15 - barrel[i] * mid[0] * scale - up[i] * mid[1] * scale);
+      gl.uniform1f(scene.u.uLit, 0);
+      gl.depthRange(0, 0.05);
+      put(gunMesh(id, false), frame(barrel.map((v) => v * scale), up.map((v) => v * scale), side.map((v) => v * scale), spot));
+      gl.depthRange(0, 1);
+      backdrop(0.95, time);
+      overlayCanvas.getContext("2d").clearRect(0, 0, W, H);
+    }
+
+    return { draw, shot, lobby, resize };
+  }
+
+  AT.createRenderer = createRenderer;
+})(globalThis);
