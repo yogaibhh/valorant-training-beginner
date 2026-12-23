@@ -56,7 +56,7 @@
 
     <section id="tab-deathmatch" class="tab" hidden>
       <h1>Deathmatch</h1>
-      <p class="lead">Everyone against everyone on Dermaga. You come back two seconds after you go down, every gun is free, and whoever falls drops health and ammo.</p>
+      <p class="lead">Everyone against everyone on Dermaga. You come back three seconds after you go down, every gun is free, and whoever falls drops health and ammo.</p>
       <div class="dm-row">
         <div>
           <h2>Length</h2>
@@ -193,6 +193,7 @@
     <div class="gun-line"><span id="hud-gun-name"></span><span id="hud-gun-icon"></span></div>
     <div class="ammo-line"><b id="ammo"></b><span id="mag"></span></div>
   </div>
+  <div id="recap" aria-live="polite" hidden></div>
   <div id="armory" hidden></div>
   <div id="notice">
     <b id="notice-title"></b>
@@ -248,6 +249,8 @@
 <script src="src/features/abilities/icons.js"></script>
 <script src="src/features/abilities/toolbelt.js"></script>
 <script src="src/features/maps/spike.js"></script>
+<script src="src/features/recap/reasons.js"></script>
+<script src="src/features/recap/black-box.js"></script>
 <script src="src/features/maps/map-bot.js"></script>
 <script src="src/features/maps/site-drill.js"></script>
 <script src="src/features/deathmatch/rival.js"></script>
@@ -260,6 +263,7 @@
 <script src="src/app/hud.js"></script>
 <script src="src/app/soundscape.js"></script>
 <script src="src/app/level-picker.js"></script>
+<script src="src/app/recap-view.js"></script>
 <script src="src/app/armory.js"></script>
 <script src="src/app/stage.js"></script>
 <script src="src/app/lobby.js"></script>

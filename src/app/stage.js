@@ -31,6 +31,7 @@
     onShoot() {
       if (!job || job.paused || job.slide || job.countdown > 0) return;
       const now = job.clock + (performance.now() - last) / 1000;
+      if (job.drill.replay) return job.drill.skip(now);
       if (job.drill.press) {
         const before = job.range.bots.slice();
         const result = job.drill.press(now);
@@ -244,6 +245,7 @@
     flash = null;
     closeArmory();
     hud.board(false);
+    AT.recapView.showRecap(null);
     $("stage").hidden = true;
     delete document.body.dataset.stage;
     if (pointer.locked()) pointer.unlock();
@@ -275,9 +277,21 @@
     if (!job) return;
     if (flash && now > flash.until) flash = null;
     const gun = gunInHand();
-    renderer.draw(job.range, flash && flash.kind, gun);
+    drawView(gun);
     hud.show(job, gun);
     requestAnimationFrame(frame);
+  }
+
+  // Your own view, or while you are down the last seconds as your killer saw them.
+  function drawView(gun) {
+    const film = job.drill && job.drill.replay;
+    AT.recapView.showRecap(film || null);
+    if (!film || !film.playing(job.clock)) return renderer.draw(job.range, flash && flash.kind, gun);
+    if (film.seek(job.clock) && !job.paused) {
+      AT.sound.shot(film.gun.id, { far: true });
+      renderer.shot(film.range, film.gun, false);
+    }
+    renderer.draw(film.range, null, film.gun);
   }
 
   function step(dt) {

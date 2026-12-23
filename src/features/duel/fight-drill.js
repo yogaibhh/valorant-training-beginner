@@ -51,6 +51,7 @@
       const result = super.pull(now);
       if (!result) return null;
       this.triggers++;
+      if (this.box) this.box.shot(now, moving);
       this.firedAt = now;
       if (moving) {
         this.running++;
@@ -69,6 +70,7 @@
       }
       this.range.marks = this.range.marks.slice(-40);
       if (best) this.landed++;
+      if (best && this.box) this.box.hit();
       if (best === "head") this.heads++;
       this.afterShot(now);
       return best;
@@ -101,6 +103,7 @@
       m.burst = (m.burst + 1) % 4;
       m.nextShot = now + (m.burst ? 0.103 : ramp(this.level, 0.45, 0.28));
       this.heard = bot;
+      if (this.box) this.box.enemyShot(bot, now);
       const chance = this.aim * (1 - 0.5 * Math.min(1, this.walker.share)) * (moving ? 0.3 : 1);
       if (this.rand() >= chance) return false;
       this.hp -= this.rand() < this.headChance ? 160 : 40;

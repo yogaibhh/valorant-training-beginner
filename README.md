@@ -45,7 +45,7 @@ Everyone against everyone on Dermaga. The bots hunt each other as much as they h
 - **Quick:** first to 20 kills, or 5 minutes. **Full:** first to 40 kills, or 9 minutes.
 - 6, 9 or 13 bots. They move up a level when you finish in the top third and down when you finish in the bottom third.
 - Better bots stop before they fire, back off to reload or heal, and come looking when they hear you.
-- You come back after 2 seconds, away from the others, and cannot be hurt for 1.5 seconds or until you fire.
+- You come back after 3 seconds, or sooner with a click, away from the others, and cannot be hurt for 1.5 seconds or until you fire.
 - Whoever goes down drops a green cross that restores health and ammo.
 - All 20 guns are free. Press **B** to pick one. The match waits while the menu is open.
 - You carry all seven abilities, and they come back on their own.
@@ -59,6 +59,14 @@ Bots use flash, smoke, fire, dash and heal, but not scan or the barricade.
 ## Bot levels
 
 Duels, map rounds and deathmatch each have a bot level from 1 (easy) to 10 (brutal). You can pick it yourself, and it moves with your results. A perfect set or a clear deathmatch win skips a level. Higher levels react faster, aim better and run faster. On the map they also sidestep from level 2, and hunt you after you shoot from level 3.
+
+## Recap when you go down
+
+![The recap after going down](docs/recap.jpg)
+
+In deathmatch and on the map, you see your last second and a half through the eyes of the bot that got you, with one reason and one thing to do about it. Click to skip it. The results page counts the reasons, so you know what to work on first.
+
+It checks whether you were flashed, reloading, running while firing, hit from the side, seen by several bots, aiming too far away, late, or missing. It names one main reason, which is a best guess and not the full story.
 
 ## Getting started
 
@@ -146,7 +154,7 @@ src/
   audio/           sounds generated in code
   game/            arena, walkable maps, hit tests and the WebGL renderer
     scene/         3D models, shaders, effects, the gun in hand
-  features/        one folder per feature: duel, recoil, training, maps, deathmatch, ...
+  features/        one folder per feature: duel, recoil, training, maps, deathmatch, recap, ...
   app/             pages, HUD and the flow between screens
 tests/             logic tests
 ```

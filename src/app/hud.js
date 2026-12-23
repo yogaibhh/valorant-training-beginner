@@ -82,7 +82,7 @@
     // The score table while Tab is held, or while you are down.
     let boardHeld = false, boardShown = "";
     function showBoard(d) {
-      const show = Boolean(d && d.board && (boardHeld || !d.me.alive || d.over));
+      const show = Boolean(d && d.board && (boardHeld || (!d.me.alive && !d.replay) || d.over));
       $("hud-board").hidden = !show;
       if (!show) return;
       const text = d.board.map((f) => `${f.name}${f.kills}/${f.deaths}`).join();

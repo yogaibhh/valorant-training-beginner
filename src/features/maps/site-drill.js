@@ -15,6 +15,8 @@
   const REACH = 1.7;         // metres from the spike to defuse it
   const STRAFE_LEVEL = 2;    // bots sidestep in a fight from this level on
   const HUNT_LEVEL = 3;      // one of them comes looking for you from this level on
+  const RECAP = 3;           // seconds after you go down
+  const SKIP_AFTER = 0.8;    // seconds before a click ends the recap
   const HUNT_PAUSE = 4;      // seconds between hunts
   const FLASH_LEVEL = 3;     // bots throw a flash from this level on
   const enemies = (level) => (level <= 3 ? 2 : level <= 7 ? 3 : 4);
@@ -28,6 +30,7 @@
       super(range, rand, weapon, level, modes.length);
       this.modes = modes;
       this.map = range.level = AT.level(mapId);
+      this.box = new AT.BlackBox(this.map);
       this.order = shuffle(["A", "B", "A", "B", "A", "B"], rand);
       Object.assign(this, { kills: 0, deaths: [], enemies: [], crossfires: 0, spent: 0, given: 0, noises: [], spike: null });
       this.belt = new Toolbelt(this._host(), kit || AT.kits.KITS[0]);
@@ -63,6 +66,8 @@
       range.goal = null;
       range.pitch = 0;
       this.huntAt = 0;
+      this.replay = null;
+      this.box.clear();
       this.belt.reset();
       this.given += this.belt.left;
       this[`_${this.mode}`](enemies(this.level), rand);
@@ -174,6 +179,7 @@
       const { range, belt } = this;
       this._sync();
       belt.step(dt, now);
+      this.box.frame(now, range, this.walker, this.enemies);
       let watching = 0;
       for (const e of this.enemies) {
         const visible = range.canSee(e.bot), seen = visible && now >= e.blindUntil;
@@ -321,8 +327,14 @@
       const angles = Math.max(watching, this.enemies.filter((o) => range.canSee(o.bot)).length);
       if (angles > 1) this.crossfires++;
       const place = map.callout(e.x, e.z);
-      this.deaths.push({ x: range.eyeX, z: range.eyeZ, from: { x: e.x, z: e.z }, place, angles });
-      this.endRound(false, this.firedMoving ? `Shot from ${place}. You fired while moving` : `Shot from ${place}`, now, 2);
+      this.replay = this.box.clip({ bot: e.bot, name: `A bot at ${place}`, gun: "vandal" }, now, { blind: range.blind > 0.4, reloading: this.gun.reloading, watchers: angles });
+      this.deaths.push({ x: range.eyeX, z: range.eyeZ, from: { x: e.x, z: e.z }, place, angles, why: this.replay.reason.id });
+      this.endRound(false, "", now, RECAP);
+    }
+
+    // A click ends the recap and starts the next round.
+    skip(now) {
+      if (this.replay && this.pauseUntil !== null && now > this.replay.diedAt + SKIP_AFTER) this.pauseUntil = now;
     }
 
     ability(slot, now) {

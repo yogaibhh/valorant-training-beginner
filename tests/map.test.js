@@ -129,7 +129,7 @@ test("bullets stop at map walls and hit bots on heaven", () => {
 });
 
 // ---- the two modes ----
-for (const f of ["features/training/drills", "features/training/movement", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/duel/fight-drill", "features/abilities/kits.data", "features/abilities/toolbelt", "features/maps/spike", "features/maps/map-bot", "features/maps/site-drill"]) require(`../src/${f}.js`);
+for (const f of ["features/training/drills", "features/training/movement", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills", "features/duel/fight-drill", "features/abilities/kits.data", "features/abilities/toolbelt", "features/maps/spike", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/maps/site-drill"]) require(`../src/${f}.js`);
 const { site: siteMode, recoil, kits, Spike } = globalThis.AT;
 const DT = 1 / 60;
 

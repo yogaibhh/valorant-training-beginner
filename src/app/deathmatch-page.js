@@ -51,6 +51,7 @@
       h("p", null, `${deathmatch.advice(s)} ${move}`),
       h("div", { class: "stats" }, fact("Kills / deaths", `${s.kills} / ${s.deaths}`), fact("Headshots", drills.percent(s.headshots)),
         fact("Best streak", String(s.best)), fact("Abilities used", String(s.used))),
+      AT.recapView.whyBlock(s.why),
       h("div", { class: "match-row" },
         h("section", null, h("h2", null, "Final score"), boardTable(s.board)),
         h("section", null, h("h2", null, "Your kills by gun"),

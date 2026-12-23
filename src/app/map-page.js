@@ -63,6 +63,8 @@
     fact("Kills", String(s.kills)), fact("Headshots", drills.percent(s.headshots)),
     fact("Abilities used", drills.percent(s.abilities)), fact("Caught in a crossfire", String(s.crossfires)));
 
+  const why = (s) => AT.recapView.whyBlock(s.deaths.filter((d) => d.why).map((d) => d.why));
+
   function shotPlan(s) {
     const shot = s.deaths.filter((d) => d.from);
     return shot.length ? h("section", null, h("h2", null, "Where you were shot"),
@@ -71,7 +73,7 @@
 
   const resultBlock = ({ summary: s }) => h("section", null,
     h("h2", null, `Rounds on the map, level ${s.level}, ${AT.kits.find(s.kit).name}`),
-    h("div", { class: "big" }, `${s.wins} / ${s.rounds}`), h("p", null, site.advice(s)), statsOf(s), shotPlan(s));
+    h("div", { class: "big" }, `${s.wins} / ${s.rounds}`), h("p", null, site.advice(s)), statsOf(s), why(s), shotPlan(s));
 
   function show(mode, s) {
     const next = site.nextLevel(s.level, s.wins);
@@ -80,7 +82,7 @@
       h("h2", null, `${NAMES[mode]} Dermaga, level ${s.level}, ${AT.kits.find(s.kit).name}`),
       h("div", { class: "big" }, `${s.wins} / ${s.rounds}`),
       h("p", null, `${site.advice(s)} ${move}`),
-      statsOf(s), shotPlan(s),
+      statsOf(s), why(s), shotPlan(s),
       h("div", { class: "actions" },
         h("button", { class: "primary", onclick: () => start(mode) }, "Again"),
         h("button", { class: "quiet", onclick: () => start(after(mode)) }, `Now ${NAMES[after(mode)].toLowerCase()}`),

@@ -8,7 +8,8 @@
   const EYE = 1.6;
   const LENGTHS = { quick: { goal: 20, seconds: 300, name: "Quick" }, full: { goal: 40, seconds: 540, name: "Full" } };
   const CROWDS = [6, 9, 13];
-  const RESPAWN = 2;
+  const RESPAWN = 3;         // long enough for the recap
+  const SKIP_AFTER = 0.8;    // seconds before a click brings you back early
   const SAFE = 1.5;          // seconds nobody can hurt you after a respawn, or until you fire
   const SWAP = 0.55;         // seconds before a gun you just drew can fire
   const PACK = { seconds: 12, reach: 1.1, height: 1.2 };
@@ -25,6 +26,8 @@
       super(range, rand, find(arms.primary), level, 1);
       this.map = range.level = AT.level(mapId);
       Object.assign(this, LENGTHS[length], { guns: {}, arms: [arms.primary, arms.sidearm], feed: [], packs: [], noises: [], falls: [], byGun: {}, used: 0, streak: 0, best: 0, plans: 0, hp: HEALTH, over: null });
+      this.box = new AT.BlackBox(this.map);
+      this.replay = null;
       this._collectSpots();
       this.me = this._me();
       this.rivals = shuffle(NAMES, rand).slice(0, bots).map((name, i) => new AT.Rival(this, name, clamp(level + (i % 3) - 1, 1, TOP_LEVEL)));
@@ -95,6 +98,8 @@
       this.walker.placeAt(x, z, 0);
       this.hp = HEALTH;
       this.pauseUntil = null;
+      this.replay = null;
+      this.box.clear();
       for (const g of Object.values(this.guns)) this._fill(g);
       const middle = this.map.nav.route(x, z, -2, 28)[0] || [-2, 28];
       Object.assign(this.range, { yaw: Math.atan2(middle[0] - x, middle[1] - z) / RAD, pitch: 0, hurt: 0 });
@@ -192,13 +197,13 @@
         const key = how.gun || how.ability;
         this.byGun[key] = (this.byGun[key] || 0) + 1;
       }
-      if (victim.you) this._iFell(by, how);
+      if (victim.you) this._iFell(by, how, now);
       else victim.bot.down = true;
       if (scored && by.kills >= this.goal) this._finish(now);
     }
 
-    _iFell(by, how) {
-      const { range } = this;
+    _iFell(by, how, now) {
+      const { range } = this, reloading = this.gun.reloading;
       this.streak = 0;
       this.pauseUntil = Infinity; // no shooting until you are back
       this.held = false;
@@ -209,12 +214,25 @@
         return this.say("You burned yourself", RESPAWN);
       }
       const turn = Math.abs(((AT.MapBot.heading([range.eyeX, range.eyeZ], [by.x, by.z]) - range.yaw + 540) % 360) - 180);
-      this.falls.push({ x: range.eyeX, z: range.eyeZ, from: { x: by.x, z: by.z }, behind: turn > 80 });
+      const fall = { x: range.eyeX, z: range.eyeZ, from: { x: by.x, z: by.z }, behind: turn > 80 };
+      this.falls.push(fall);
+      if (how.gun) {
+        const watchers = this.rivals.filter((r) => r.alive && r.target === this.me).length;
+        this.replay = this.box.clip({ bot: by.bot, name: by.name, gun: how.gun }, now, { blind: range.blind > 0.4, reloading, watchers });
+        fall.why = this.replay.reason.id;
+        return;
+      }
       this.say(`${by.name} got you with ${how.gun ? `the ${find(how.gun).name}` : AT.kits.ABILITIES[how.ability].name.toLowerCase()}`, RESPAWN);
+    }
+
+    // A click ends the recap and brings you back.
+    skip(now) {
+      if (this.replay && this.over === null && now > this.replay.diedAt + SKIP_AFTER) this.me.respawnAt = now;
     }
 
     // Bots nearby hear every shot, you hear the closest one.
     fired(rival, now) {
+      this.box.enemyShot(rival.bot, now);
       const far = Math.hypot(rival.x - this.me.x, rival.z - this.me.z);
       if (far < 34 && (!this.heard || far < this.heard.away)) this.heard = Object.assign(rival.bot, { away: far });
       this._spread(rival, now);
@@ -247,6 +265,7 @@
         this.gun.crouched = this.walker.crouched;
         if (this.gun.ammo === 0) this.gun.reload(now);
       } else range.eyeY = Math.max(this.walker.feet - 1.1, range.eyeY - 3 * dt);
+      if (this.me.alive) this.box.frame(now, range, this.walker, this.rivals.filter((r) => r.alive));
       for (const r of this.rivals) if (r.alive) r.update(dt, now);
       this._burn(dt, now);
       this._collect(now);
@@ -326,7 +345,7 @@
       return {
         kind: "deathmatch", level: this.level, place: this.place, players: this.fighters.length, kills: this.me.kills, deaths: this.me.deaths,
         landed: share(this.landed, this.triggers), headshots: share(this.heads, this.landed), onMove: share(this.running, this.triggers),
-        used: this.used, best: this.best, minutes: this.time / 60, falls: this.falls, behind: share(this.falls.filter((f) => f.behind).length, this.falls.length),
+        used: this.used, best: this.best, minutes: this.time / 60, falls: this.falls, behind: share(this.falls.filter((f) => f.behind).length, this.falls.length), why: this.falls.filter((f) => f.why).map((f) => f.why),
         guns: Object.entries(this.byGun).sort((a, b) => b[1] - a[1]), board: this.board.map(({ name, kills, deaths, you }) => ({ name, kills, deaths, you: Boolean(you) })),
       };
     }

@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 for (const f of ["core/math", "core/sensitivity", "game/level", "game/nav", "game/range", "features/training/drills", "features/training/walker", "features/recoil/weapons.data", "features/recoil/recoil.data", "features/recoil/stance.data", "features/recoil/recoil-model", "features/recoil/recoil-drills",
-  "features/duel/fight-drill", "features/maps/dermaga.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch"]) require(`../src/${f}.js`);
+  "features/duel/fight-drill", "features/maps/dermaga.data", "features/abilities/kits.data", "features/abilities/toolbelt", "features/recap/reasons", "features/recap/black-box", "features/maps/map-bot", "features/deathmatch/rival", "features/deathmatch/deathmatch"]) require(`../src/${f}.js`);
 const { math, Range, world, deathmatch, recoil, level: getLevel } = globalThis.AT;
 const DT = 1 / 60;
 const map = getLevel("dermaga");
@@ -114,10 +114,10 @@ test("you respawn after a kill, protected and with full health", () => {
   d.hurt(d.me, 500, d.rivals[0], { gun: "vandal", head: true }, now());
   assert.equal(d.me.alive, false);
   assert.equal(d.pull(now()), null, "no shooting while down");
-  assert.match(d.hint.text, /got you with the Vandal/);
+  assert.ok(d.replay && d.replay.killer.name === d.rivals[0].name);
   assert.equal(d.rivals[0].kills, 1);
-  run(2.1);
-  assert.ok(d.me.alive && d.hp === 150);
+  run(3.1);
+  assert.ok(d.me.alive && d.hp === 150 && !d.replay);
   d.hurt(d.me, 500, d.rivals[0], { gun: "vandal" }, now());
   assert.equal(d.me.alive, true, "protected");
   run(1.6);
