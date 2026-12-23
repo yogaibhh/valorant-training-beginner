@@ -41,6 +41,6 @@ test("mirrored maps keep their scores and rename directions", () => {
   const f = positioningView.mirror(m, true, true);
   const p = { x: 16, y: 11 };
   assert.equal(positioning.evaluate(f, { x: m.width - p.x, y: m.height - p.y }).raw.toFixed(3), positioning.evaluate(m, p).raw.toFixed(3));
-  assert.equal(f.enemies[0].name, "lorong kanan");
-  assert.equal(f.enemies[1].name, "pintu bawah");
+  assert.equal(f.enemies[0].name, "right hall");
+  assert.equal(f.enemies[1].name, "bottom door");
 });

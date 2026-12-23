@@ -201,22 +201,22 @@
   // better: 1 when a higher value is better, -1 when lower is better.
   const CATALOG = {
     micro: {
-      name: "Koreksi kecil", about: "Bot muncul dekat crosshair. Geser sedikit, berhenti, tembak.",
+      name: "Micro corrections", about: "Bots appear near your crosshair. Small move, stop, shoot.",
       create: timed(60, [1.5, 6], [10, 16]), better: 1, unit: "kill",
-      value: (s) => s.kills, format: (v) => `${v} kill`,
+      value: (s) => s.kills, format: (v) => `${v} kills`,
     },
     flick: {
-      name: "Flick kepala", about: "Bot muncul jauh ke samping. Pindah cepat, rapikan, tembak.",
+      name: "Head flicks", about: "Bots appear far to the side. Move fast, tidy up, shoot.",
       create: timed(60, [10, 38], [8, 14]), better: 1, unit: "kill",
-      value: (s) => s.kills, format: (v) => `${v} kill`,
+      value: (s) => s.kills, format: (v) => `${v} kills`,
     },
     hold: {
-      name: "Tahan angle", about: "Bot keluar dari balik tembok. Tunggu di setinggi kepala.",
+      name: "Hold an angle", about: "Bots step out from behind a wall. Wait for them at head height.",
       create: (range, rand) => new HoldDrill(range, rand, 60), better: -1, unit: "ms",
       value: (s) => (s.time === null ? null : Math.round(s.time * 1000)), format: (v) => `${v} ms`,
     },
     track: {
-      name: "Ikuti target", about: "Bot jalan kiri kanan. Jaga crosshair tetap di kepala, nggak usah nembak.",
+      name: "Tracking", about: "The bot walks left and right. Keep your crosshair on its head, no shooting.",
       create: (range, rand) => new TrackDrill(range, rand, 45), better: 1, unit: "%",
       value: (s) => Math.round(s.onTarget * 100), format: (v) => `${v}%`,
     },
@@ -226,16 +226,16 @@
     if (CATALOG[id].advice) return CATALOG[id].advice(s);
     if (id === "track") {
       return s.onTarget < 0.35
-        ? "Gerakin mouse pelan dan ikuti badannya dulu, jangan loncat ngejar kepala."
-        : "Sudah nempel. Sekarang fokus ke saat bot ganti arah.";
+        ? "Move the mouse slowly and follow the body first. Do not jump after the head."
+        : "You stay on target. Now focus on the moments the bot turns around.";
     }
     if (id === "hold") {
-      if (s.accuracy < 0.6) return "Tunggu bot kelihatan dulu baru klik. Tahan crosshair sedikit di luar tepi tembok.";
-      return "Akurasinya bagus. Taruh crosshair lebih dekat ke tempat kepala bakal muncul.";
+      if (s.accuracy < 0.6) return "Wait until you see the bot, then click. Keep the crosshair slightly off the edge of the wall.";
+      return "Good accuracy. Put the crosshair closer to where the head will appear.";
     }
-    if (s.accuracy < 0.6) return "Pelanin dulu. Pastikan crosshair berhenti di kepala sebelum klik.";
-    if (s.accuracy > 0.85) return "Akurasinya tinggi. Coba sedikit lebih cepat.";
-    return "Seimbang antara cepat dan akurat. Pertahankan ritmenya.";
+    if (s.accuracy < 0.6) return "Slow down. Let the crosshair stop on the head before you click.";
+    if (s.accuracy > 0.85) return "High accuracy. Try going a little faster.";
+    return "A good balance of speed and accuracy. Keep this rhythm.";
   }
 
   AT.drills = { TargetDrill, HoldDrill, TrackDrill, CATALOG, advice, percent, ms, headY };

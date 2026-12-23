@@ -3,22 +3,22 @@
   const AT = (root.AT = root.AT || {});
 
   const STEPS = [
-    { id: "warmup", minutes: 7, name: "Pemanasan sebelum main" },
-    { id: "range", minutes: 5, name: "Practice Range", inGame: true, about: "30 bot, satu peluru ke kepala, geser lalu berhenti." },
-    { id: "dm", minutes: 10, name: "Satu Deathmatch", inGame: true, about: "Jangan kejar kill. Cuma latih fokus hari ini." },
-    { id: "match", minutes: 40, name: "Main", inGame: true },
-    { id: "position", minutes: 3, name: "Posisi", about: "Lima denah, boleh setelah main." },
-    { id: "quiz", minutes: 3, name: "Skill dan keputusan", about: "Delapan soal, boleh setelah main." },
+    { id: "warmup", minutes: 7, name: "Pre-match warm-up" },
+    { id: "range", minutes: 5, name: "Practice Range", inGame: true, about: "30 bots, one bullet to the head, strafe then stop." },
+    { id: "dm", minutes: 10, name: "One Deathmatch", inGame: true, about: "Do not chase kills. Just practise today's focus." },
+    { id: "match", minutes: 40, name: "Play", inGame: true },
+    { id: "position", minutes: 3, name: "Positioning", about: "Five floor plans, fine to do after playing." },
+    { id: "quiz", minutes: 3, name: "Abilities and decisions", about: "Eight questions, fine to do after playing." },
   ];
 
   const FOCUS = [
-    "Tiap mati, sebutin satu alasan: posisi, crosshair, atau masih gerak.",
-    "Jangan ngintip dua kali dari sudut yang sama.",
-    "Reload cuma di balik cover.",
-    "Pakai semua skill tiap ronde, jangan mati bawa skill utuh.",
-    "Dekat dengan teman, siap balas kalau dia mati.",
-    "Kasih info lokasi musuh tiap kali lihat atau mati.",
-    "Selalu tahu ke mana kamu sembunyi sebelum mulai nembak.",
+    "Each time you die, name one reason: position, crosshair, or still moving.",
+    "Do not peek twice from the same angle.",
+    "Only reload behind cover.",
+    "Use your abilities every round. Do not die with all of them unused.",
+    "Stay near a teammate, ready to trade if they die.",
+    "Call out enemy positions whenever you see one or die.",
+    "Always know where you will hide before you start shooting.",
   ];
 
   const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;

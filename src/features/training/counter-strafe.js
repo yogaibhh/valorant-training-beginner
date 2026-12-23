@@ -31,13 +31,13 @@
       if (this.done) return null;
       this.shots++;
       if (!this.ran) {
-        this.say("Lari dulu ke samping");
+        this.say("Run sideways first");
         return null;
       }
       if (!this.steady) {
         this.moving++;
         this.early++;
-        this.say("Kecepetan, masih gerak");
+        this.say("Too early, still moving");
         return null;
       }
       const hit = this.range.aimedAt(this.range.bots[0]);
@@ -46,10 +46,10 @@
       this.stops.push(took);
       if (took <= TOO_LATE) {
         this.heads++;
-        this.say(`Pas, ${Math.round(took * 1000)} ms`);
+        this.say(`Perfect, ${Math.round(took * 1000)} ms`);
       } else {
         this.late++;
-        this.say(`Kelamaan, ${Math.round(took * 1000)} ms`);
+        this.say(`Too late, ${Math.round(took * 1000)} ms`);
       }
       this._spawn();
       return hit;
@@ -61,14 +61,14 @@
   }
 
   AT.drills.CATALOG.counter = {
-    name: "Stop cepat", about: "Lari pakai A atau D, ketuk tombol arah sebaliknya buat berhenti, langsung tembak badan atau kepala.",
+    name: "Counter-strafe", about: "Run with A or D, tap the opposite key to stop, then shoot the body or head at once.",
     create: (range, rand) => new StopDrill(range, rand, 45), better: 1,
-    value: (s) => s.hits, format: (v) => `${v} stop pas`,
-    facts: (s) => [["Mulai berhenti sampai nembak", AT.drills.ms(s.stop)], ["Kecepetan", String(s.early)], ["Kelamaan", String(s.late)]],
+    value: (s) => s.hits, format: (v) => `${v} clean stops`,
+    facts: (s) => [["Stop to shot", AT.drills.ms(s.stop)], ["Too early", String(s.early)], ["Too late", String(s.late)]],
     advice: (s) => (s.early > s.hits
-      ? "Kamu klik sebelum berhenti. Lepas D, ketuk A sebentar, baru klik. Kebalikannya kalau lari ke kiri."
-      : s.late > s.hits ? "Berhentinya aman, tapi nembaknya telat. Arahkan crosshair ke target waktu masih lari."
-        : "Ritmenya pas. Pakai pola yang sama tiap keluar dari tembok."),
+      ? "You click before you have stopped. Let go of D, tap A, then click. The other way round when you run left."
+      : s.late > s.hits ? "The stop is fine but the shot is late. Get the crosshair on the target while you are still running."
+        : "Good rhythm. Use the same pattern every time you leave a wall."),
   };
 
   AT.counterStrafe = { StopDrill, TOO_LATE };

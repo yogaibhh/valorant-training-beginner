@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Pemanasan aim, recoil, gerakan, dan keputusan buat pemain baru Valorant.">
-<title>Lapangan Aim</title>
+<meta name="description" content="Aim, recoil, movement and decision warm-up for new Valorant players.">
+<title>Aim Yard</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230f1923' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff4655' d='M14 4h4v8h-4zM14 20h4v8h-4zM4 14h8v4H4zM20 14h8v4h-8z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/menu.css">
@@ -16,99 +16,99 @@
 <div id="shade" aria-hidden="true"></div>
 
 <div id="menu">
-  <nav id="nav" aria-label="Menu utama">
-    <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 1h3v7h-3zM10.5 16h3v7h-3zM1 10.5h7v3H1zM16 10.5h7v3h-7z"/></svg>Lapangan Aim</span>
+  <nav id="nav" aria-label="Main menu">
+    <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 1h3v7h-3zM10.5 16h3v7h-3zM1 10.5h7v3H1zM16 10.5h7v3h-7z"/></svg>Aim Yard</span>
     <div class="tabs">
-      <button data-tab="main">Main</button>
-      <button data-tab="latihan">Latihan</button>
-      <button data-tab="senjata" id="guns">Senjata</button>
-      <button data-tab="otak">Otak</button>
-      <button data-tab="setting">Setting</button>
+      <button data-tab="play">Play</button>
+      <button data-tab="drills">Drills</button>
+      <button data-tab="guns" id="guns">Guns</button>
+      <button data-tab="brain">Game sense</button>
+      <button data-tab="settings">Settings</button>
     </div>
     <span id="week" class="week"></span>
   </nav>
-  <p id="no-3d" class="alert" hidden>Browser ini belum bisa menampilkan 3D, jadi latihannya nggak bisa jalan. Buka di Edge atau Chrome versi terbaru dan nyalakan akselerasi hardware.</p>
+  <p id="no-3d" class="alert" hidden>This browser cannot show 3D, so the drills will not run. Open the page in an up-to-date Edge or Chrome with hardware acceleration on.</p>
 
   <main id="home">
-    <section id="tab-main" class="tab lobby">
+    <section id="tab-play" class="tab lobby">
       <div class="lobby-side">
-        <h1>Pemanasan</h1>
+        <h1>Warm-up</h1>
         <p id="play-about"></p>
-        <button id="play" class="primary play">Mulai</button>
-        <h2>Misi hari ini</h2>
+        <button id="play" class="primary play">Start</button>
+        <h2>Today's missions</h2>
         <ol id="program"></ol>
       </div>
       <div class="loadout">
-        <label>Senjata utama <select id="main-gun"></select></label>
+        <label>Main gun <select id="main-gun"></select></label>
         <div class="duel-card">
           <div>
-            <h3>Duel lawan bot</h3>
+            <h3>Bot duel</h3>
             <p id="duel-last"></p>
           </div>
-          <button id="duel" class="quiet">Mulai duel</button>
+          <button id="duel" class="quiet">Start duel</button>
         </div>
       </div>
     </section>
 
-    <section id="tab-latihan" class="tab" hidden>
-      <h1>Latihan</h1>
+    <section id="tab-drills" class="tab" hidden>
+      <h1>Drills</h1>
       <div class="columns">
         <div>
-          <div class="row-head"><h2>Gerakan dan flash</h2><button id="move-all" class="quiet">Semua, 5 menit</button></div>
+          <div class="row-head"><h2>Movement and flashes</h2><button id="move-all" class="quiet">All, 5 minutes</button></div>
           <ul id="moves" class="drills"></ul>
         </div>
         <div>
-          <div class="row-head"><h2>Aim</h2><button id="routine" class="quiet">Semua, 4 menit</button></div>
+          <div class="row-head"><h2>Aim</h2><button id="routine" class="quiet">All, 4 minutes</button></div>
           <ul id="drills" class="drills"></ul>
         </div>
       </div>
     </section>
 
-    <section id="tab-senjata" class="tab" hidden>
-      <h1>Senjata</h1>
+    <section id="tab-guns" class="tab" hidden>
+      <h1>Guns</h1>
       <div class="armory">
         <div id="gun-shop" class="shop"></div>
         <aside id="gun-detail" class="gun-detail" aria-live="polite"></aside>
       </div>
       <div class="strip">
         <div>
-          <h2>Pindah target</h2>
-          <p>Tiga bot, satu magazine, pakai senjata utama kamu. Geser semprotan tanpa lepas klik.</p>
+          <h2>Spray transfer</h2>
+          <p>Three bots, one magazine, with your main gun. Move the spray across without letting go.</p>
           <p id="transfer-best" class="muted"></p>
         </div>
-        <button id="transfer" class="quiet">Mulai</button>
+        <button id="transfer" class="quiet">Start</button>
       </div>
-      <p class="muted">Recoil, sebaran, dan kecepatan lari dari file game versi 13.10, lewat <a href="https://valorant.gs" target="_blank" rel="noreferrer">valorant.gs</a>.</p>
+      <p class="muted">Recoil, spread and run speed come from game files, version 13.10, through <a href="https://valorant.gs" target="_blank" rel="noreferrer">valorant.gs</a>.</p>
     </section>
 
-    <section id="tab-otak" class="tab" hidden>
-      <h1>Otak</h1>
-      <p class="lead">Nggak perlu aim. Yang dilatih kebiasaan sebelum duel mulai: berdiri di mana, pakai skill kapan, dan kapan mundur.</p>
+    <section id="tab-brain" class="tab" hidden>
+      <h1>Game sense</h1>
+      <p class="lead">No aiming here. You practise what happens before the duel: where to stand, when to use abilities and when to back off.</p>
       <ul id="brain" class="drills wide"></ul>
     </section>
 
-    <section id="tab-setting" class="tab" hidden>
-      <h1>Setting</h1>
+    <section id="tab-settings" class="tab" hidden>
+      <h1>Settings</h1>
       <div class="volume">
-        <label>Volume suara <input id="volume" type="range" min="0" max="100" step="5"></label>
+        <label>Sound volume <input id="volume" type="range" min="0" max="100" step="5"></label>
         <b id="volume-text"></b>
-        <button id="volume-test" class="quiet">Tes suara</button>
+        <button id="volume-test" class="quiet">Test sound</button>
       </div>
       <div class="setup">
         <label>Sensitivity <input id="sens" type="number" min="0.01" max="5" step="0.001" inputmode="decimal"></label>
-        <label>Sens scope <input id="scoped" type="number" min="0.1" max="5" step="0.01" inputmode="decimal"></label>
-        <label>DPI mouse <input id="dpi" type="number" min="100" max="32000" step="1" placeholder="belum tahu" inputmode="numeric"></label>
-        <button id="measure" class="quiet">Ukur DPI</button>
-        <div class="fact"><span>Jarak putar 360°</span><b id="cm">-</b></div>
-        <div class="fact wide"><span>Hitungan mouse</span><b id="raw">-</b></div>
+        <label>Scoped sensitivity <input id="scoped" type="number" min="0.1" max="5" step="0.01" inputmode="decimal"></label>
+        <label>Mouse DPI <input id="dpi" type="number" min="100" max="32000" step="1" placeholder="unknown" inputmode="numeric"></label>
+        <button id="measure" class="quiet">Measure DPI</button>
+        <div class="fact"><span>Distance per 360°</span><b id="cm">-</b></div>
+        <div class="fact wide"><span>Mouse input</span><b id="raw">-</b></div>
       </div>
       <div class="strip">
         <div>
-          <h2>Cari sensitivitas</h2>
-          <p>Tes buta sekitar 4 menit. Kamu main 16 set pendek dengan sens yang diam-diam berubah, lalu trainer menghitung mana yang paling cepat dan akurat buat kamu.</p>
+          <h2>Find your sensitivity</h2>
+          <p>A blind test, about 4 minutes. You play 16 short sets while the sensitivity changes without telling you, then the trainer works out which one is fastest and most accurate for you.</p>
           <p id="finder-last" class="muted"></p>
         </div>
-        <button id="find" class="primary">Mulai tes</button>
+        <button id="find" class="primary">Start test</button>
       </div>
     </section>
   </main>
@@ -139,7 +139,7 @@
     <b id="notice-title"></b>
     <span id="notice-count"></span>
     <span id="notice-text"></span>
-    <div id="notice-actions"><button id="resume" class="primary">Lanjut</button><button id="quit" class="quiet">Keluar</button></div>
+    <div id="notice-actions"><button id="resume" class="primary">Resume</button><button id="quit" class="quiet">Quit</button></div>
   </div>
 </div>
 

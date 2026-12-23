@@ -61,8 +61,8 @@ test("warm-up plan rotates the varied drill and picks one focus", () => {
   assert.equal(warmup.variedDrill({}), "peek");
   assert.equal(warmup.variedDrill({ peek: [{ at: 9 }], hold: [{ at: 5 }], track: [{ at: 7 }], info: [{ at: 8 }], counter: [{ at: 6 }], flash: [{ at: 6 }] }), "hold");
   assert.equal(warmup.plan({}, "phantom").length, 7);
-  assert.match(warmup.focus({ strafe: { onMove: 0.5 } }), /Berhenti/);
-  assert.match(warmup.focus({ duel: { onMove: 0, landed: 0.5, headshots: 0.1, wins: 8 } }), /setinggi kepala/);
+  assert.match(warmup.focus({ strafe: { onMove: 0.5 } }), /Stop first/);
+  assert.match(warmup.focus({ duel: { onMove: 0, landed: 0.5, headshots: 0.1, wins: 8 } }), /head height/);
   assert.ok(warmup.focus({}));
   assert.equal(warmup.compare(10, [10], 1), null);
   assert.equal(warmup.compare(300, [400, 400], -1).trend, "up");

@@ -95,18 +95,18 @@
 
   function explain(map, r) {
     const notes = [];
-    if (r.seen.length === 0) notes.push([false, "Kamu nggak ngawasin arah mana pun. Aman, tapi musuh bebas masuk."]);
-    else if (r.seen.length === 1) notes.push([true, `Cuma kebuka ke ${r.seen[0].name}. Kamu bisa lawan satu arah dulu.`]);
-    else notes.push([false, `Kebuka ke ${r.seen.map((e) => e.name).join(" dan ")} sekaligus. Kamu bisa ditembak dari ${r.seen.length} arah.`]);
+    if (r.seen.length === 0) notes.push([false, "You are not watching any way in. Safe, but the enemy walks in freely."]);
+    else if (r.seen.length === 1) notes.push([true, `Only open to one side: ${r.seen[0].name}. You can fight one angle at a time.`]);
+    else notes.push([false, `Open to ${r.seen.map((e) => e.name).join(" and ")} at once. You can be shot from ${r.seen.length} sides.`]);
     if (r.seen.length) {
-      if (r.cover <= 1.5) notes.push([true, "Cover cuma selangkah. Habis nembak bisa langsung sembunyi."]);
-      else if (r.cover <= 3) notes.push([false, `Cover masih ${String(r.cover).replace(".", ",")} meter. Mepet lagi ke tembok.`]);
-      else notes.push([false, "Jauh dari cover. Kalau tembakan pertama meleset, kamu susah kabur."]);
+      if (r.cover <= 1.5) notes.push([true, "Cover is one step away. You can shoot and hide at once."]);
+      else if (r.cover <= 3) notes.push([false, `Cover is still ${r.cover} metres away. Get closer to a wall.`]);
+      else notes.push([false, "Far from cover. If your first shot misses, it is hard to get away."]);
     }
     notes.push(r.spike
-      ? [true, map.planted ? "Spike kelihatan, jadi kamu tahu kalau ada yang defuse." : "Tempat plant kelihatan dari sini."]
-      : [false, map.planted ? "Spike nggak kelihatan. Kamu cuma bisa ngandelin suara defuse." : "Tempat plant nggak kelihatan dari sini."]);
-    if (r.nearest < 5) notes.push([false, "Terlalu dekat ke arah musuh datang. Kamu gampang kena serbu."]);
+      ? [true, map.planted ? "You can see the spike, so you know if someone defuses." : "You can see the plant spot from here."]
+      : [false, map.planted ? "You cannot see the spike. All you have is the defuse sound." : "You cannot see the plant spot from here."]);
+    if (r.nearest < 5) notes.push([false, "Too close to where the enemy comes in. You are easy to rush."]);
     return notes;
   }
 

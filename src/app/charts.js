@@ -10,7 +10,7 @@
     return e;
   }
 
-  const id = (v, digits) => v.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const number = (v, digits) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
   function niceStep(rough) {
     const base = 10 ** Math.floor(Math.log10(Math.max(rough, 0.01)));
@@ -31,19 +31,19 @@
     const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
 
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img",
-      "aria-label": "Skor rata-rata di tiap sensitivitas. Angka lengkap ada di tabel." });
+      "aria-label": "Average score at each sensitivity. The exact numbers are in the table." });
     for (let v = lo; v <= hi + 1e-9; v += step) {
       svg.append(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }));
-      svg.append(el("text", { x: L - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, id(v, step >= 1 ? 0 : step >= 0.1 ? 1 : 2)));
+      svg.append(el("text", { x: L - 8, y: y(v) + 4, class: "tick", "text-anchor": "end" }, number(v, step >= 1 ? 0 : step >= 0.1 ? 1 : 2)));
     }
     pts.forEach((p) => svg.append(el("text", { x: x(p.sens), y: H - B + 20, class: "tick", "text-anchor": "middle" }, p.sens.toFixed(3))));
-    svg.append(el("text", { x: L, y: H - 6, class: "tick" }, "Sensitivity Valorant"));
+    svg.append(el("text", { x: L, y: H - 6, class: "tick" }, "Valorant sensitivity"));
 
     const rx = x(result.recommended);
     svg.append(el("line", { x1: rx, x2: rx, y1: T, y2: H - B, class: "reference" }));
     const end = rx > W * 0.7;
     svg.append(el("text", { x: rx + (end ? -6 : 6), y: T - 10, class: "label", "text-anchor": end ? "end" : "start" },
-      `Saran ${result.recommended.toFixed(3)}`));
+      `Suggested ${result.recommended.toFixed(3)}`));
     svg.append(el("path", { class: "curve",
       d: samples.map((s, i) => `${i ? "L" : "M"}${x(s).toFixed(1)} ${y(result.curve(s)).toFixed(1)}`).join("") }));
 
@@ -51,13 +51,13 @@
     tip.className = "tip";
     tip.hidden = true;
     pts.forEach((p) => {
-      const mark = el("g", { tabindex: 0, class: "mark", "aria-label": `Sens ${p.sens.toFixed(3)}, skor ${id(p.score, 2)}` });
+      const mark = el("g", { tabindex: 0, class: "mark", "aria-label": `Sens ${p.sens.toFixed(3)}, score ${number(p.score, 2)}` });
       mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 20, fill: "transparent" }));
       mark.append(el("circle", { cx: x(p.sens), cy: y(p.score), r: 5.5, class: "dot" }));
       const show = () => {
         const strong = document.createElement("strong");
-        strong.textContent = `${id(p.score, 2)} skor`;
-        tip.replaceChildren(strong, document.createTextNode(` di sens ${p.sens.toFixed(3)}, ${p.count} target`));
+        strong.textContent = `${number(p.score, 2)} score`;
+        tip.replaceChildren(strong, document.createTextNode(` at ${p.sens.toFixed(3)}, ${p.count} targets`));
         tip.hidden = false;
         tip.style.left = `${(x(p.sens) / W) * 100}%`;
         tip.style.top = `${(y(p.score) / H) * 100}%`;
@@ -83,5 +83,5 @@
     return svg;
   }
 
-  AT.charts = { scoreChart, sparkline, number: id };
+  AT.charts = { scoreChart, sparkline, number };
 })(globalThis);

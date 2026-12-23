@@ -82,7 +82,7 @@
       this.shots++;
       if (!this.steady) {
         this.moving++;
-        this.say("Masih gerak");
+        this.say("Still moving");
         return null;
       }
       const bot = this.range.bots[0];
@@ -129,7 +129,7 @@
       const hit = this.fire(now);
       if (hit !== "head") return hit;
       if (!this.shifted) {
-        this.say("Geser dulu");
+        this.say("Strafe first");
         return null;
       }
       this.heads++;
@@ -168,7 +168,7 @@
       this.exposed += dt;
       if (this.exposed > PeekDrill.PATIENCE) {
         this.died++;
-        this.say("Ketembak, kelamaan di luar");
+        this.say("Shot, too long in the open");
         this._spawn();
       }
     }
@@ -211,17 +211,17 @@
       this.exposed += dt;
       if (this.exposed > InfoDrill.PATIENCE) {
         this.died++;
-        this.say("Ketembak, balik lebih cepat");
+        this.say("Shot, get back faster");
         this._spawn();
       }
     }
 
     answer(n) {
       if (this.done) return;
-      if (!this.looked) return this.say("Ngintip dulu");
-      if (this.exposed > 0) return this.say("Sembunyi dulu, baru jawab");
+      if (!this.looked) return this.say("Peek first");
+      if (this.exposed > 0) return this.say("Hide first, then answer");
       const ok = n === this.range.bots.length;
-      this.say(ok ? "Benar" : `Salah, ada ${this.range.bots.length}`);
+      this.say(ok ? "Correct" : `Wrong, there were ${this.range.bots.length}`);
       if (ok) this.right++;
       else this.wrong++;
       this.heads = this.right;
@@ -229,45 +229,45 @@
     }
 
     shoot() {
-      this.say("Jangan nembak, jawab pakai angka 1 sampai 3");
+      this.say("Do not shoot, answer with 1 to 3");
       return null;
     }
   }
   InfoDrill.PATIENCE = 0.9;
 
   const percent = AT.drills.percent;
-  const seconds = (x) => (x === null ? "-" : `${x.toFixed(1).replace(".", ",")} detik`);
-  const stopTip = "Lepas A atau D dulu, tunggu crosshair tenang, baru klik.";
+  const seconds = (x) => (x === null ? "-" : `${x.toFixed(1)} s`);
+  const stopTip = "Let go of A or D, let the crosshair settle, then click.";
 
   Object.assign(AT.drills.CATALOG, {
     strafe: {
-      name: "Strafe lalu tembak", about: "Geser pakai A atau D, berhenti, tembak kepala, geser lagi.",
+      name: "Strafe and shoot", about: "Strafe with A or D, stop, shoot the head, strafe again.",
       create: (range, rand) => new StrafeDrill(range, rand, 60), better: 1,
-      value: (s) => s.hits, format: (v) => `${v} kill`,
-      facts: (s) => [["Nembak sambil gerak", percent(s.onMove)], ["Waktu per target", seconds(s.pace)]],
+      value: (s) => s.hits, format: (v) => `${v} kills`,
+      facts: (s) => [["Shots while moving", percent(s.onMove)], ["Time per target", seconds(s.pace)]],
       advice: (s) => (s.onMove > 0.25 ? stopTip : !s.hits
-        ? "Belum ada yang kena. Geser satu langkah, lepas tombol, lalu bidik kepalanya pelan-pelan."
-        : "Berhentinya sudah rapi. Coba percepat jeda antara berhenti dan nembak."),
+        ? "Nothing landed yet. Take one step, let go of the key, then aim at the head slowly."
+        : "Clean stops. Try to shorten the gap between stopping and shooting."),
     },
     peek: {
-      name: "Peek tembok", about: "Keluar pakai A atau D, berhenti, tembak. Kelamaan di luar berarti ketembak.",
+      name: "Wall peek", about: "Swing out with A or D, stop, shoot. Stay out too long and you get shot.",
       create: (range, rand) => new PeekDrill(range, rand, 60), better: 1,
-      value: (s) => s.hits, format: (v) => `${v} kill`,
-      facts: (s) => [["Ketembak", String(s.died)], ["Nembak sambil gerak", percent(s.onMove)], ["Kebuka sebelum kill", seconds(s.pace)]],
+      value: (s) => s.hits, format: (v) => `${v} kills`,
+      facts: (s) => [["Times shot", String(s.died)], ["Shots while moving", percent(s.onMove)], ["Exposed before the kill", seconds(s.pace)]],
       advice: (s) => (s.onMove > 0.25 ? stopTip : s.died >= s.hits
-        ? "Sebelum keluar, taruh crosshair setinggi kepala di tepi tembok."
-        : "Bagus. Usahakan keluar sedikit saja, cukup sampai kepalanya kelihatan."),
+        ? "Before you swing, put the crosshair at head height on the edge of the wall."
+        : "Good. Swing out only a little, just enough to see the head."),
     },
     info: {
-      name: "Ngintip info", about: "Ngintip sebentar, sembunyi lagi, lalu tekan 1, 2, atau 3 sesuai jumlah musuh.",
+      name: "Info peek", about: "Peek briefly, hide again, then press 1, 2 or 3 for the number of enemies.",
       create: (range, rand) => new InfoDrill(range, rand, 60), better: 1, silent: true,
-      value: (s) => Math.max(0, s.right - s.wrong), format: (v) => `${v} poin`,
-      facts: (s) => [["Benar", String(s.right)], ["Salah", String(s.wrong)], ["Ketembak", String(s.died)]],
+      value: (s) => Math.max(0, s.right - s.wrong), format: (v) => `${v} points`,
+      facts: (s) => [["Correct", String(s.right)], ["Wrong", String(s.wrong)], ["Times shot", String(s.died)]],
       advice: (s) => (!s.right
-        ? "Belum ada yang benar. Keluar sampai musuh kelihatan, balik ke belakang tembok, lalu tekan angkanya."
+        ? "None correct yet. Move out until you see the enemies, get back behind the wall, then press the number."
         : s.died > s.right / 3
-        ? "Tekan A atau D sebentar lalu langsung tekan arah sebaliknya."
-        : "Ngintipnya aman. Di match, pakai ini buat cari info tanpa ikut duel."),
+        ? "Tap A or D, then press the opposite key right away."
+        : "Safe peeks. In a match, use this to get info without taking a duel."),
     },
   });
 

@@ -109,7 +109,7 @@
         this.shotNumber = 0;
         if (this.finished >= this.mags) this.endAt = now + 0.6;
         g.reload(now, 1.4);
-        this.say(this.finished >= this.mags ? "Selesai" : "Lepas klik, balik ke dada");
+        this.say(this.finished >= this.mags ? "Done" : "Let go, back to the chest");
         this.clear = true;
       } else if (this.clear && g.reloadAt === null) {
         this.clear = false;
@@ -123,7 +123,7 @@
     }
 
     get progress() {
-      return `Mag ${Math.min(this.mags, this.finished + 1)} dari ${this.mags}`;
+      return `Mag ${Math.min(this.mags, this.finished + 1)} of ${this.mags}`;
     }
 
     summary() {
@@ -163,7 +163,7 @@
       if (!steady) this.rushed++;
       if (this.weapon.category === "Sniper" && !this.gun.scoped) {
         this.unscoped++;
-        this.say("Buka scope dulu, klik kanan");
+        this.say("Scope in first, right click");
       }
       return result;
     }
@@ -198,7 +198,7 @@
     }
 
     get progress() {
-      return `${this.kills} kill`;
+      return `${this.kills} kills`;
     }
 
     summary() {
@@ -213,22 +213,22 @@
   const isSpray = (w) => w.auto && w.category !== "Shotgun";
   const create = (w) => (range, rand) => (isSpray(w) ? new SprayDrill(range, rand, w) : new TapDrill(range, rand, w));
   const value = (s) => (s.kind === "spray" ? Math.round(s.onTarget * 100) : s.kills);
-  const format = (w, v) => (isSpray(w) ? `${v}%` : `${v} kill`);
+  const format = (w, v) => (isSpray(w) ? `${v}%` : `${v} kills`);
 
   function advice(s) {
     const w = s.weapon;
     if (s.kind === "spray") {
-      if (s.drift > 0.8) return "Pelurumu naik di atas target. Tarik mouse lebih jauh ke bawah di sepuluh peluru pertama.";
-      if (s.drift < -0.8) return "Kamu narik terlalu jauh, pelurunya jatuh di bawah dada. Tarik lebih pelan.";
-      if (s.onTarget < 0.5) return "Tinggi rendahnya sudah pas. Sekarang ikuti goyangan kiri kanannya pelan-pelan, jangan dikejar.";
-      return "Kontrolnya bagus. Di match, tetap berhenti di 5 sampai 8 peluru kalau musuhnya jauh.";
+      if (s.drift > 0.8) return "Your bullets climb above the target. Pull the mouse further down during the first ten bullets.";
+      if (s.drift < -0.8) return "You pull too far and the bullets land below the chest. Pull more slowly.";
+      if (s.onTarget < 0.5) return "The height is right. Now follow the left and right sway gently, do not chase it.";
+      return "Good control. In a match, still stop at 5 to 8 bullets when the enemy is far.";
     }
-    if (!s.landed) return "Belum ada yang kena. Bidik dulu sampai crosshair berhenti di target, baru klik.";
-    if (w.category === "Sniper" && s.unscoped > 0.2) return "Buka scope dulu dengan klik kanan. Tanpa scope, pelurunya nyebar jauh.";
-    if (s.rushed > 0.5 && s.landed < 0.6) return "Tembakannya terlalu rapat. Tunggu crosshair turun lagi sebelum klik berikutnya.";
-    if (w.category === "Shotgun") return "Tunggu jaraknya dekat dan arahkan ke dada, supaya sebagian besar peluru kena.";
-    if (s.headshots < 0.4) return "Banyak yang kena badan. Mulai bidikan dari setinggi kepala.";
-    return "Ritmenya pas. Coba percepat pindah ke target berikutnya.";
+    if (!s.landed) return "Nothing landed yet. Let the crosshair rest on the target, then click.";
+    if (w.category === "Sniper" && s.unscoped > 0.2) return "Scope in with right click first. Unscoped bullets spread far.";
+    if (s.rushed > 0.5 && s.landed < 0.6) return "Your shots are too close together. Let the crosshair come back down before the next click.";
+    if (w.category === "Shotgun") return "Wait until they are close and aim at the chest so most pellets hit.";
+    if (s.headshots < 0.4) return "Many hits were body shots. Start your aim at head height.";
+    return "Good rhythm. Try moving to the next target faster.";
   }
 
   AT.recoilDrills = { GunDrill, SprayDrill, TapDrill, isSpray, create, value, format, advice };

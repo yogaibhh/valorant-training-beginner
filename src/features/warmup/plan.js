@@ -32,12 +32,12 @@
   function focus(summaries) {
     const { strafe, duel, spray, flick } = summaries;
     const moving = Math.max(strafe ? strafe.onMove : 0, duel ? duel.onMove : 0);
-    if (moving > 0.25) return "Berhenti dulu, baru nembak. Lepas A atau D sebelum klik.";
-    if (duel && duel.landed > 0 && duel.headshots < 0.25) return "Crosshair setinggi kepala terus, juga waktu jalan.";
-    if (spray && spray.drift > 0.8) return "Lawan jauh cukup 1 sampai 3 peluru, jangan disemprot.";
-    if (flick && flick.accuracy !== undefined && flick.accuracy < 0.6) return "Pelan sedikit. Pastikan crosshair sudah di kepala, baru klik.";
-    if (duel && duel.wins <= 6) return "Keluar dari cover sebentar saja. Belum kena, sembunyi lagi.";
-    return "Aim-mu siap. Tiap mati, sebutin satu alasannya.";
+    if (moving > 0.25) return "Stop first, then shoot. Let go of A or D before you click.";
+    if (duel && duel.landed > 0 && duel.headshots < 0.25) return "Keep your crosshair at head height, even while walking.";
+    if (spray && spray.drift > 0.8) return "At long range fire 1 to 3 bullets, do not spray.";
+    if (flick && flick.accuracy !== undefined && flick.accuracy < 0.6) return "Slow down a little. Get the crosshair on the head, then click.";
+    if (duel && duel.wins <= 6) return "Leave cover only for a moment. If you miss, hide again.";
+    return "Your aim is ready. Each time you die, name one reason why.";
   }
 
   AT.warmup = { VARIED, variedDrill, plan, compare, focus };

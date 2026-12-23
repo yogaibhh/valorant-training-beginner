@@ -48,7 +48,7 @@
         this._fly(now);
       } else if (this.phase === "fly") this._pop(now);
       else {
-        this.say("Kelamaan balik");
+        this.say("Too slow turning back");
         this._rest(now);
       }
     }
@@ -66,7 +66,7 @@
       if (safe) this.dodged++;
       else {
         this.range.blind = 1;
-        this.say("Kena flash");
+        this.say("Flashed");
       }
       this.safe = safe;
       this.range.bots = [makeBot(this.yaw, 11)];
@@ -99,11 +99,11 @@
     }
 
     get progress() {
-      return `Flash ${this.count} dari ${FLASHES}`;
+      return `Flash ${this.count} of ${FLASHES}`;
     }
 
     get status() {
-      return `${this.heads} kill`;
+      return `${this.heads} kills`;
     }
 
     summary() {
@@ -112,14 +112,14 @@
   }
 
   AT.drills.CATALOG.flash = {
-    name: "Hindari flash", about: "Bola putih datang: buang muka sebelum meledak, lalu balik dan tembak bot di tempat yang sama.",
+    name: "Dodge the flash", about: "A white orb flies in: look away before it pops, then turn back and shoot the bot in the same place.",
     create: (range, rand) => new FlashDrill(range, rand), better: 1,
     value: (s) => s.hits, format: (v) => `${v} / ${FLASHES}`,
-    facts: (s) => [["Flash dihindari", `${s.dodged} dari ${s.total}`], ["Waktu balik dan nembak", AT.drills.ms(s.back)]],
+    facts: (s) => [["Flashes dodged", `${s.dodged} of ${s.total}`], ["Time to turn back and shoot", AT.drills.ms(s.back)]],
     advice: (s) => (s.dodged < s.total * 0.6
-      ? "Begitu bolanya kelihatan, langsung putar minimal seperempat putaran. Jangan nunggu."
-      : s.hits < s.dodged * 0.6 ? "Buang mukanya sudah aman. Sekarang ingat posisi awal dan balik ke titik itu."
-        : "Refleksnya bagus. Di match, buang muka sambil mundur ke cover."),
+      ? "Turn at least a quarter turn as soon as you see the orb. Do not wait."
+      : s.hits < s.dodged * 0.6 ? "You look away in time. Now remember where you were aiming and return to that point."
+        : "Good reflexes. In a match, look away while backing into cover."),
   };
 
   AT.flash = { FlashDrill, FLASHES };

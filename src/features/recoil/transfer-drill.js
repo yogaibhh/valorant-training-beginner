@@ -50,7 +50,7 @@
         this.emptyAt = now;
         this.held = false;
         if (!this.range.bots.length) this.cleared++;
-        this.say(this.range.bots.length ? `${this.downThisRound} dari 3` : "Bersih, tiga-tiganya");
+        this.say(this.range.bots.length ? `${this.downThisRound} of 3` : "Clean, all three");
         if (this.gun.ammo < this.weapon.mag) this.gun.reload(now, 1.6);
       }
       if (this.emptyAt === null || now - this.emptyAt < 1.7) return;
@@ -63,7 +63,7 @@
     }
 
     get progress() {
-      return `Ronde ${this.round} dari ${ROUNDS}     ${this.kills} kill`;
+      return `Round ${this.round} of ${ROUNDS}     ${this.kills} kills`;
     }
 
     summary() {
@@ -73,9 +73,9 @@
   }
 
   function advice(s) {
-    if (s.first < ROUNDS / 2) return "Target pertama saja sering nggak jatuh. Latih recoil satu target dulu sampai stabil.";
-    if (s.kills < s.total * 0.6) return "Setelah kill pertama, geser mouse ke samping sambil tetap nahan ke bawah. Jangan lepas klik.";
-    return "Pindah targetnya lancar. Di match, pakai ini cuma jarak dekat. Kalau jauh, berhenti dulu lalu bidik ulang.";
+    if (s.first < ROUNDS / 2) return "Often even the first target did not drop. Practise recoil on one target until it is steady.";
+    if (s.kills < s.total * 0.6) return "After the first kill, move the mouse sideways while still pulling down. Do not let go of the trigger.";
+    return "Smooth transfers. In a match, only do this up close. At range, stop and aim again.";
   }
 
   AT.transfer = { TransferDrill, ROUNDS, advice };

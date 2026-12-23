@@ -93,7 +93,7 @@
       if (best === "head") this.heads++;
       if (this.enemyHp <= 0) {
         if (this.seenAt !== null) this.times.push(now - this.seenAt);
-        this._endRound(true, "Menang", now);
+        this._endRound(true, "Round won", now);
       }
       return best;
     }
@@ -114,7 +114,7 @@
       this.walker.step(dt);
       if (this.gun.ammo === 0) this.gun.reload(now);
       this._think(dt, now);
-      if (this.pauseUntil === null && now - this.startedAt > ROUND_LIMIT) this._endRound(false, "Kelamaan, waktunya habis", now);
+      if (this.pauseUntil === null && now - this.startedAt > ROUND_LIMIT) this._endRound(false, "Too slow, time ran out", now);
     }
 
     // The bot steps out, needs time to react, then fires short bursts.
@@ -149,9 +149,9 @@
     }
 
     _reason() {
-      if (this.firedMoving) return "Kalah, kamu nembak sambil gerak";
-      if (this.firedAt === null) return "Kalah sebelum sempat nembak";
-      return "Kalah, sembunyi dulu kalau belum kena";
+      if (this.firedMoving) return "Lost, you shot while moving";
+      if (this.firedAt === null) return "Lost before you could shoot";
+      return "Lost, hide again if you miss";
     }
 
     get remaining() {
@@ -159,7 +159,7 @@
     }
 
     get progress() {
-      return `Duel ${Math.min(ROUNDS, this.round)} dari ${ROUNDS}     Menang ${this.wins}`;
+      return `Duel ${Math.min(ROUNDS, this.round)} of ${ROUNDS}     Won ${this.wins}`;
     }
 
     get status() {
@@ -179,14 +179,14 @@
   // Win nine to face a faster bot, win four or fewer to get a slower one.
   const nextLevel = (level, wins) => clamp(level + (wins >= 9 ? 1 : wins <= 4 ? -1 : 0), 1, TOP_LEVEL);
   const value = (s) => s.level * 100 + s.wins;
-  const format = (v) => `Level ${Math.floor(v / 100)}, menang ${v % 100}`;
+  const format = (v) => `Level ${Math.floor(v / 100)}, ${v % 100} wins`;
 
   function advice(s) {
-    if (s.onMove > 0.3) return "Banyak tembakan keluar waktu kamu masih gerak. Lepas A atau D dulu, baru klik.";
-    if (s.landed < 0.25) return "Banyak yang meleset. Tembak 1 sampai 3 peluru, tunggu crosshair turun, lalu ulangi.";
-    if (s.headshots < 0.25) return "Pelurumu banyak kena badan. Taruh crosshair setinggi kepala sebelum keluar dari tembok.";
-    if (s.wins <= 6) return "Bidikanmu sudah kena. Sekarang jangan lama di luar: tembak sebentar, sembunyi, keluar lagi.";
-    return "Duelnya rapi. Pakai cara yang sama di match: keluar sedikit, berhenti, tembak.";
+    if (s.onMove > 0.3) return "Many of your shots went off while you were still moving. Let go of A or D, then click.";
+    if (s.landed < 0.25) return "Many shots missed. Fire 1 to 3 bullets, let the crosshair settle, then repeat.";
+    if (s.headshots < 0.25) return "Most of your hits were body shots. Put the crosshair at head height before you leave the wall.";
+    if (s.wins <= 6) return "Your aim lands. Now spend less time in the open: short burst, hide, swing again.";
+    return "Clean duels. Do the same in a match: small swing, stop, shoot.";
   }
 
   AT.duel = { DuelDrill, ROUNDS, TOP_LEVEL, nextLevel, value, format, advice };

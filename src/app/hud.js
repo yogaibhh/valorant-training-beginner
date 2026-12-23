@@ -12,25 +12,25 @@
     if (e.textContent !== String(text)) e.textContent = text;
   }
 
-  // Splits "Ronde 2 dari 8" into a label and a short "2/8".
+  // Splits "Round 2 of 8" into a label and a short "2/8".
   function rounds(text) {
-    const m = /^(\D+?) (\d+) dari (\d+)/.exec(text || "");
+    const m = /^(\D+?) (\d+) of (\d+)/.exec(text || "");
     return m ? { label: m[1], value: `${m[2]}/${m[3]}` } : null;
   }
 
   // Middle: time or round. Left: your score. Right: the bot, or which drill.
   function score(job) {
     const d = job.drill;
-    const set = job.sets && job.sets.length > 1 ? { label: "Latihan", value: `${job.index + 1}/${job.sets.length}` } : null;
+    const set = job.sets && job.sets.length > 1 ? { label: "Drill", value: `${job.index + 1}/${job.sets.length}` } : null;
     if (!d) return { mid: { label: "", value: "" }, right: set };
     if (d.wins !== undefined) {
-      return { mid: rounds(d.progress), left: { label: "Kamu", value: d.wins }, right: { label: "Bot", value: d.losses } };
+      return { mid: rounds(d.progress), left: { label: "You", value: d.wins }, right: { label: "Bot", value: d.losses } };
     }
     const mid = d.remaining !== null && d.remaining !== undefined ? { label: "", value: clock(d.remaining) } : rounds(d.progress);
     const n = d.kills !== undefined ? d.kills : d.heads;
     const spray = d.log && d.mags;
-    const left = spray ? { label: "Kena", value: `${d.bullets ? Math.round((d.hits / d.bullets) * 100) : 0}%` }
-      : n !== undefined ? { label: d.answer ? "Benar" : "Kill", value: n } : null;
+    const left = spray ? { label: "On target", value: `${d.bullets ? Math.round((d.hits / d.bullets) * 100) : 0}%` }
+      : n !== undefined ? { label: d.answer ? "Correct" : "Kills", value: n } : null;
     return { mid, left, right: set };
   }
 
@@ -57,7 +57,7 @@
     let gunShown = null;
 
     function kill(kind, gunId, streak) {
-      const row = h("li", null, h("b", null, "Kamu"), AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
+      const row = h("li", null, h("b", null, "You"), AT.guns.icon(gunId), kind === "head" ? h("i", { title: "Headshot" }) : null, h("span", null, "Bot"));
       $("feed").prepend(row);
       while ($("feed").children.length > 4) $("feed").lastChild.remove();
       setTimeout(() => row.remove(), FEED_TIME);

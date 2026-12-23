@@ -3,13 +3,13 @@
   const AT = root.AT;
   const { store, stage, warmup, drillSets, recoil, recoilPage } = AT;
   const { h, page } = AT.dom;
-  const TREND = { up: "Di atas biasanya", down: "Di bawah biasanya", same: "Seperti biasa" };
+  const TREND = { up: "Above your usual", down: "Below your usual", same: "As usual" };
   let app = null;
 
   function startDuel() {
     let result;
     stage.run([drillSets.duelSet(store.data.mainGun, (r) => (result = r))], () => {
-      page(drillSets.duelBlock(result), actions("Ulangi", startDuel));
+      page(drillSets.duelBlock(result), actions("Again", startDuel));
     });
   }
 
@@ -31,29 +31,29 @@
 
   function row(r) {
     const c = warmup.compare(r.value, r.before, r.better);
-    const trend = c ? TREND[c.trend] : "Belum ada pembanding";
+    const trend = c ? TREND[c.trend] : "Nothing to compare yet";
     return h("tr", null, h("td", null, r.name), h("td", null, r.value === null ? "-" : r.format(r.value)), h("td", null, trend));
   }
 
   function show(results, text) {
     page(
-      h("h2", null, "Kamu siap main"),
-      h("div", { class: "focus" }, h("span", null, "Satu fokus buat match hari ini"), h("b", null, text)),
-      h("section", null, h("h2", null, "Sebelum masuk match"),
+      h("h2", null, "You are ready to play"),
+      h("div", { class: "focus" }, h("span", null, "One focus for today's matches"), h("b", null, text)),
+      h("section", null, h("h2", null, "Before you queue"),
         h("ol", { class: "steps" },
-          h("li", null, "Practice Range 5 menit. Tembak 30 bot pelan-pelan, satu peluru ke kepala, sambil geser dan berhenti."),
-          h("li", null, "Satu Deathmatch. Skornya nggak penting, cuma latih fokus di atas."),
-          h("li", null, "Minum, istirahat dua menit, baru cari match."))),
-      h("section", null, h("h2", null, "Hasil hari ini"),
-        h("table", { class: "wide-table" }, h("tr", null, h("th", null, "Latihan"), h("th", null, "Skor"), h("th", null, "Dibanding 5 sesi terakhir")), ...results.map(row)),
-        h("details", null, h("summary", null, "Lihat detail tiap latihan"),
+          h("li", null, "Practice Range, 5 minutes. Shoot 30 bots slowly, one bullet to the head, strafing and stopping."),
+          h("li", null, "One Deathmatch. The score does not matter, only the focus above."),
+          h("li", null, "Drink some water, rest two minutes, then queue."))),
+      h("section", null, h("h2", null, "Today's results"),
+        h("table", { class: "wide-table" }, h("tr", null, h("th", null, "Drill"), h("th", null, "Score"), h("th", null, "Against your last 5 sessions")), ...results.map(row)),
+        h("details", null, h("summary", null, "Show details for each drill"),
           ...results.map((r) => (r.kind === "drill" ? drillSets.drillBlock(r) : r.kind === "duel" ? drillSets.duelBlock(r) : recoilPage.resultBlock(r))))),
-      actions("Ulangi pemanasan", start));
+      actions("Warm up again", start));
   }
 
   function actions(label, again) {
     return h("div", { class: "actions" },
-      h("button", { class: "primary", onclick: () => app.goHome() }, "Kembali ke depan"),
+      h("button", { class: "primary", onclick: () => app.goHome() }, "Back to home"),
       h("button", { class: "quiet", onclick: again }, label));
   }
 

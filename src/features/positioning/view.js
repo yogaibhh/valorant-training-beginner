@@ -11,8 +11,8 @@
     const swap = (s, a, b) => s.replace(new RegExp(`${a}|${b}`, "g"), (w) => (w === a ? b : a));
     const rename = (s) => {
       let out = s;
-      if (flipX) out = swap(out, "kiri", "kanan");
-      if (flipY) out = swap(out, "atas", "bawah");
+      if (flipX) out = swap(out, "left", "right");
+      if (flipY) out = swap(out, "top", "bottom");
       return out;
     };
     return Object.assign({}, map, {
@@ -26,7 +26,7 @@
   function drawMap(map, onPick) {
     const S = 10; // drawing units per metre
     const box = svg("svg", { viewBox: `0 0 ${map.width * S} ${map.height * S}`, class: "floorplan", role: "img",
-      "aria-label": `Denah: ${map.title}. Klik tempat kamu berdiri.` });
+      "aria-label": `Floor plan: ${map.title}. Click where you would stand.` });
     const under = svg("g");
     const over = svg("g");
     box.append(svg("rect", { width: map.width * S, height: map.height * S, class: "floor" }), under);
@@ -39,7 +39,7 @@
       return e;
     };
     box.append(svg("rect", { x: map.spike.x * S - 5, y: map.spike.y * S - 5, width: 10, height: 10, class: "spike",
-      transform: `rotate(45 ${map.spike.x * S} ${map.spike.y * S})` }), label(map.spike, map.planted ? "spike" : "tempat plant"));
+      transform: `rotate(45 ${map.spike.x * S} ${map.spike.y * S})` }), label(map.spike, map.planted ? "spike" : "plant spot"));
     map.enemies.forEach((e) => box.append(svg("circle", { cx: e.x * S, cy: e.y * S, r: 6, class: "enemy" }), label(e, e.name)));
     box.append(over);
     box.addEventListener("click", (event) => {
@@ -67,10 +67,10 @@
     function round(i) {
       const map = maps[i];
       const feedback = h("div", { class: "feedback", "aria-live": "polite" },
-        h("p", null, "Garis pandang dan jarak cover baru dihitung setelah kamu klik."));
+        h("p", null, "Sightlines and distance to cover show up after you click."));
       const plan = drawMap(map, (p) => {
         if (P.blocked(map, p)) {
-          feedback.replaceChildren(h("p", null, "Itu di dalam atau terlalu mepet tembok. Klik di lantai yang kosong."));
+          feedback.replaceChildren(h("p", null, "That is inside or too close to a wall. Click on open floor."));
           return;
         }
         const result = P.grade(map, p);
@@ -78,17 +78,17 @@
         plan.reveal(result, P.best(map));
         const last = i === maps.length - 1;
         feedback.replaceChildren(
-          h("div", { class: "score-line" }, h("b", null, `${result.score}`), h("span", null, "dari 100")),
+          h("div", { class: "score-line" }, h("b", null, `${result.score}`), h("span", null, "out of 100")),
           h("ul", { class: "notes" }, ...P.explain(map, result).map(([good, text]) =>
-            h("li", { class: good ? "good" : "bad" }, h("b", null, good ? "Bagus" : "Hati-hati"), text))),
-          h("p", { class: "muted" }, "Lingkaran putus-putus itu posisi terbaik. Klik tempat lain buat bandingin, nilai yang dicatat cuma klik pertama."),
-          h("button", { class: "primary", onclick: () => (last ? finish() : round(i + 1)) }, last ? "Lihat hasil" : "Denah berikutnya"));
+            h("li", { class: good ? "good" : "bad" }, h("b", null, good ? "Good" : "Careful"), text))),
+          h("p", { class: "muted" }, "The dashed circle is the best spot. Click elsewhere to compare. Only your first click is scored."),
+          h("button", { class: "primary", onclick: () => (last ? finish() : round(i + 1)) }, last ? "See result" : "Next plan"));
       });
       page(
-        h("div", { class: "row-head" }, h("h2", null, map.title), h("span", { class: "muted" }, `Denah ${i + 1} dari ${maps.length}`)),
+        h("div", { class: "row-head" }, h("h2", null, map.title), h("span", { class: "muted" }, `Plan ${i + 1} of ${maps.length}`)),
         h("p", null, map.planted
-          ? "Timmu sudah pasang spike. Klik tempat kamu nunggu musuh yang mau defuse."
-          : "Musuh bisa datang dari titik merah. Klik tempat kamu berdiri buat jaga."),
+          ? "Your team has planted. Click where you would wait for the defuser."
+          : "Enemies can come from the red dots. Click where you would stand to hold."),
         h("div", { class: "plan-row" }, plan.box, feedback));
     }
 

@@ -157,7 +157,7 @@
   }
 
   function resume() {
-    pointer.lock().catch(() => showNotice("Mouse belum terkunci. Tunggu sebentar lalu klik Lanjut."));
+    pointer.lock().catch(() => showNotice("The mouse is not locked yet. Wait a moment, then click Resume."));
   }
 
   function close() {
@@ -175,11 +175,11 @@
     $("notice-actions").hidden = !paused;
     $("notice-count").textContent = !paused && !job.slide && job.countdown > 0 ? Math.ceil(job.countdown) : "";
     if (paused) {
-      $("notice-title").textContent = "Jeda";
-      $("notice-text").textContent = problem || "Klik Lanjut untuk main. Esc untuk berhenti lagi.";
+      $("notice-title").textContent = "Paused";
+      $("notice-text").textContent = problem || "Click Resume to play. Esc pauses again.";
     } else if (job.slide) {
-      $("notice-title").textContent = "Geser mouse 10 cm";
-      $("notice-text").textContent = "Lurus ke samping, pakai penggaris, sekali jalan. Setelah itu diam dua detik.";
+      $("notice-title").textContent = "Slide the mouse 10 cm";
+      $("notice-text").textContent = "Straight to the side, along a ruler, in one go. Then hold still for two seconds.";
     } else if (job.countdown > 0) {
       $("notice-title").textContent = job.set.title;
       $("notice-text").textContent = job.set.text;

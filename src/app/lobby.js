@@ -2,9 +2,9 @@
 (function (root) {
   const AT = root.AT;
   const $ = (id) => document.getElementById(id);
-  const TABS = ["main", "latihan", "senjata", "otak", "setting"];
+  const TABS = ["play", "drills", "guns", "brain", "settings"];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let tab = "main", lastDraw = 0;
+  let tab = "play", lastDraw = 0;
 
   const live = () => AT.stage.renderer && !AT.stage.job && document.body.dataset.view === "lobby";
   const paint = (time) => AT.stage.renderer.lobby(AT.store.data.mainGun, time / 1000);
@@ -30,7 +30,7 @@
   }
 
   function open(name) {
-    tab = TABS.includes(name) ? name : "main";
+    tab = TABS.includes(name) ? name : "play";
     $("result").hidden = true;
     $("home").hidden = false;
     for (const t of TABS) {
@@ -39,7 +39,7 @@
       if (t === tab) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    setView(tab === "main" ? "lobby" : "menu");
+    setView(tab === "play" ? "lobby" : "menu");
     window.scrollTo(0, 0);
   }
 
